@@ -1,1404 +1,1561 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Shaka M3U Player - Potrait</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shaka M3U Player</title>
 
-  <!-- Shaka Player UI & Core CDN -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.11.12/controls.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.11.12/shaka-player.ui.min.js"></script>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Shaka Player UI (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.11.7/dist/shaka-player.ui.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shaka-player@4.11.7/dist/controls.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            base: '#000000',
+            surface: '#111111',
+            surfaceHover: '#1a1a1d',
+            borderDark: '#27272a',
+            titleText: '#d4d4d8',
+            titleBright: '#e5e7eb',
+          }
+        }
+      }
+    };
+  </script>
 
   <style>
-    :root {
-      --bg-main: #000000;
-      --bg-surface: #111111;
-      --bg-card: #18181b;
-      --bg-hover: #222226;
-      --border-subtle: #27272a;
-      --text-primary: #e4e4e7;
-      --text-muted: #a1a1aa;
-      --accent: #3b82f6;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    /* Kunci halaman agar tidak ada full-page scroll */
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background-color: var(--bg-main);
-      color: var(--text-primary);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    /* Mode Potrait Terkunci */
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      max-width: 540px;
-      height: 100dvh;
-      margin: 0 auto;
-      background-color: var(--bg-main);
-      border-left: 1px solid #141416;
-      border-right: 1px solid #141416;
-      overflow: hidden;
-    }
-
-    /* Header Tipis */
-    .app-header {
-      flex: 0 0 auto;
-      height: 44px;
-      padding: 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border-subtle);
-      gap: 8px;
-    }
-
-    .brand-wrap {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-    }
-
-    .brand-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-
-    .icon-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-card);
-      color: var(--text-primary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .icon-btn:hover {
-      background-color: var(--bg-hover);
-      border-color: #3f3f46;
-    }
-
-    .icon-btn.danger:hover {
-      border-color: rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
-    }
-
-    .icon-btn.spinning svg {
-      animation: spin360 0.7s linear infinite;
-    }
-
-    @keyframes spin360 {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Area Utama */
-    .main-content {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* Player Container */
-    .player-wrapper {
-      flex: 0 0 auto;
-      padding: 8px 10px 6px;
-      background-color: var(--bg-main);
-    }
-
-    .video-container {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background-color: #000000;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .video-container:fullscreen,
-    .video-container:-webkit-full-screen {
-      width: 100vw;
       height: 100vh;
-      aspect-ratio: auto;
-      border-radius: 0;
-      border: none;
-    }
-
-    video {
-      width: 100%;
-      height: 100%;
-      display: block;
-      background-color: #000000;
-      transition: transform 0.2s ease, object-fit 0.2s ease;
-    }
-
-    /* 4 Mode Layar Video */
-    video.screen-mode-normal {
-      object-fit: contain;
-      transform: scale(1);
-    }
-
-    video.screen-mode-zoom {
-      object-fit: cover;
-      transform: scale(1.22);
-    }
-
-    video.screen-mode-fit {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      transform: scale(1);
-    }
-
-    video.screen-mode-fill {
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-      transform: scale(1);
-    }
-
-    /* Jaga latar bersih saat kontrol tersembunyi tanpa mengubah proporsi seekbar */
-    .shaka-video-container .shaka-controls-container:not([shown="true"]) {
-      background: transparent;
-      box-shadow: none;
-    }
-
-    .shaka-video-container .shaka-controls-container:not([shown="true"]) .shaka-scrim {
-      background: transparent;
-    }
-
-    /* Jarak aman antar tombol & teks durasi pada control panel Shaka */
-    .shaka-video-container .shaka-controls-button-panel > * {
-      margin-left: 2px;
-      margin-right: 2px;
-    }
-
-    .shaka-video-container .shaka-current-time {
-      white-space: nowrap;
-      font-size: 11px;
-      padding: 0 4px;
-    }
-
-    /* Menu Pengaturan Overflow Shaka Standar (Putih & Teks Hitam) */
-    .shaka-overflow-menu,
-    .shaka-settings-menu {
-      background-color: #ffffff;
-      color: #111827;
-      border: 1px solid #d1d5db;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-    }
-
-    .shaka-overflow-menu button,
-    .shaka-settings-menu button,
-    .shaka-overflow-menu span,
-    .shaka-settings-menu span,
-    .shaka-overflow-menu label,
-    .shaka-settings-menu label {
-      color: #111827;
-    }
-
-    .shaka-overflow-menu button:hover,
-    .shaka-settings-menu button:hover {
-      background-color: #f3f4f6;
-    }
-
-    /* Badge Orientasi / Info Singkat */
-    .player-toast {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.88);
-      color: #f4f4f5;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      z-index: 35;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-      white-space: nowrap;
-    }
-
-    .player-toast.show {
-      opacity: 1;
-    }
-
-    /* Judul Video Aktif */
-    .now-playing-bar {
-      margin-top: 6px;
-      padding: 0 2px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .now-playing-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
+      height: 100dvh;
       overflow: hidden;
-      text-overflow: ellipsis;
-      flex: 1;
+      background-color: #000000;
+      color: #d4d4d8;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .now-playing-format {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background-color: #27272a;
-      color: var(--text-primary);
-      flex-shrink: 0;
-    }
-
-    /* Tombol Rewind & Forward */
-    .seek-controls {
-      margin-top: 7px;
+    /* Container utama flex column penuh */
+    .app-shell {
+      height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      overflow: hidden;
+      background-color: #000000;
     }
 
-    .seek-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-    }
-
-    .seek-btn {
-      padding: 5px 2px;
-      border-radius: 6px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-card);
-      color: var(--text-primary);
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    .seek-btn:hover {
-      background-color: var(--bg-hover);
-      border-color: #52525b;
-    }
-
-    /* Mode Layar Pemutar: Normal, Zoom, Fit, Pas Layar */
-    .screen-mode-bar {
-      margin-top: 6px;
+    /* Layout utama: Portrait (tumpuk vertikal) */
+    .main-layout {
+      flex: 1 1 0%;
+      min-height: 0;
       display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .screen-mode-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-right: 2px;
-      white-space: nowrap;
-    }
-
-    .screen-mode-btn {
-      flex: 1;
-      padding: 5px 4px;
-      border-radius: 6px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-card);
-      color: var(--text-muted);
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .screen-mode-btn.active {
-      background-color: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    /* Baris Filter Sejajar: Playlist (Kiri) | Grup (Tengah) | Pencarian (Kanan) */
-    .filter-toolbar {
-      flex: 0 0 auto;
-      padding: 6px 10px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: 6px;
-      background-color: var(--bg-surface);
-      border-top: 1px solid var(--border-subtle);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .filter-select,
-    .filter-search {
+      flex-direction: column;
+      overflow: hidden;
       width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0.5rem 0.625rem 0.25rem;
+      gap: 0.5rem;
+    }
+
+    .player-pane {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
       min-width: 0;
-      height: 30px;
-      border-radius: 6px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-card);
-      color: var(--text-primary);
-      font-size: 11px;
-      padding: 0 7px;
-      outline: none;
     }
 
-    .filter-select:focus,
-    .filter-search:focus {
-      border-color: var(--accent);
+    .playlist-pane {
+      flex: 1 1 0%;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      overflow: hidden;
     }
 
-    .filter-search::placeholder {
-      color: var(--text-muted);
-    }
-
-    /* Area Daftar Playlist Saja yang Dapat Di-scroll */
+    /* Area scroll khusus daftar playlist */
     .playlist-scroll-area {
-      flex: 1 1 auto;
+      flex: 1 1 0%;
       min-height: 0;
       overflow-y: auto;
-      padding: 8px 10px 10px;
-      background-color: var(--bg-main);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
 
-    .playlist-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+    /* Scrollbar tipis bertema gelap */
+    .playlist-scroll-area::-webkit-scrollbar {
+      width: 5px;
+    }
+    .playlist-scroll-area::-webkit-scrollbar-track {
+      background: #050505;
+    }
+    .playlist-scroll-area::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    .playlist-scroll-area::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
     }
 
-    .channel-card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      overflow: hidden;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      transition: border-color 0.15s ease, transform 0.12s ease;
+    /* Sembunyikan scrollbar horizontal pada deretan tombol seek */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
 
-    .channel-card:hover {
-      border-color: #52525b;
-    }
-
-    .channel-card.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
-    }
-
-    .thumb-box {
-      position: relative;
+    /* Styling wadah Shaka Player */
+    .shaka-video-container {
+      background-color: #000000;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background-color: #09090b;
+      max-height: 40dvh;
+      border-radius: 0.75rem;
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: relative;
     }
 
-    .thumb-box img {
+    .shaka-video-container:fullscreen,
+    .shaka-video-container:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+
+    .shaka-video-container video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      display: block;
+      object-fit: contain;
+      background-color: #000000;
+      transition: object-fit 0.15s ease;
     }
 
-    .thumb-fallback {
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 10px;
+    /* ============================================================ */
+    /* MODE LAYAR SHAKA PLAYER (NORMAL, ZOOM, FIT, FILL)            */
+    /* ============================================================ */
+    .shaka-video-container.mode-normal video {
+      object-fit: contain !important;
+    }
+    .shaka-video-container.mode-zoom video {
+      object-fit: cover !important;
+    }
+    .shaka-video-container.mode-fit video {
+      object-fit: scale-down !important;
+    }
+    .shaka-video-container.mode-fill video {
+      object-fit: fill !important;
     }
 
-    .badge-row {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      right: 4px;
-      display: flex;
-      justify-content: space-between;
-      gap: 4px;
-      pointer-events: none;
+    /* ============================================================ */
+    /* HILANGKAN BACKGROUND HITAM SAAT SEEKBAR TUTUP                */
+    /* ============================================================ */
+    .shaka-controls-container,
+    .shaka-bottom-controls,
+    .shaka-controls-button-panel {
+      background: transparent !important;
+      background-color: transparent !important;
+      background-image: none !important;
+      transition: opacity 0.25s ease, background 0.25s ease;
     }
 
-    .mini-badge {
-      font-size: 9px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.78);
-      color: var(--text-primary);
-      text-transform: uppercase;
+    .shaka-controls-container:not([shown="true"]) {
+      background: transparent !important;
+      background-image: none !important;
     }
 
-    .mini-badge.drm {
-      background: rgba(217, 119, 6, 0.9);
-      color: #ffffff;
+    .shaka-controls-container[shown="true"] .shaka-bottom-controls,
+    .shaka-video-container:hover .shaka-controls-container[shown="true"] .shaka-bottom-controls {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.35) 60%, transparent 100%) !important;
     }
 
-    .channel-meta {
-      padding: 6px 7px 7px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    .shaka-controls-container:not([shown="true"]) .shaka-bottom-controls {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      background: transparent !important;
     }
 
-    .channel-name {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    /* ============================================================ */
+    /* MODE LANDSCAPE 2 KOLOM BERDAMPINGAN                          */
+    /* ============================================================ */
+    @media (orientation: landscape) and (min-width: 640px),
+           (orientation: landscape) and (max-height: 600px) {
+      .main-layout {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem 0.35rem;
+      }
+
+      .player-pane {
+        flex: 0 0 58%;
+        max-width: 58%;
+        height: 100%;
+        justify-content: flex-start;
+        overflow-y: auto;
+      }
+
+      .shaka-video-container {
+        max-height: calc(100dvh - 14.5rem);
+        min-height: 170px;
+      }
+
+      .playlist-pane {
+        flex: 1 1 42%;
+        max-width: 42%;
+        height: 100%;
+      }
     }
 
-    .channel-group {
-      font-size: 10px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    /* Animasi equalizer indikator sedang diputar */
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+      50% { transform: scaleY(1); opacity: 1; }
     }
-
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 28px 12px;
-      color: var(--text-muted);
-      font-size: 12px;
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqPulse 0.85s ease-in-out infinite;
     }
-
-    /* Footer Tipis */
-    .app-footer {
-      flex: 0 0 auto;
-      height: 28px;
-      padding: 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background-color: var(--bg-surface);
-      border-top: 1px solid var(--border-subtle);
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    /* Modal Tambah & Hapus Playlist */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      z-index: 100;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 440px;
-      max-height: 86dvh;
-      overflow-y: auto;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 14px;
-      color: var(--text-primary);
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .modal-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .field-group {
-      margin-bottom: 10px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .field-input,
-    .field-textarea {
-      width: 100%;
-      border-radius: 7px;
-      border: 1px solid var(--border-subtle);
-      background-color: var(--bg-card);
-      color: var(--text-primary);
-      font-size: 12px;
-      padding: 7px 9px;
-      outline: none;
-    }
-
-    .field-textarea {
-      min-height: 110px;
-      resize: vertical;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-    }
-
-    .btn-row {
-      display: flex;
-      justify-content: flex-end;
-      gap: 7px;
-      margin-top: 12px;
-    }
-
-    .btn-secondary,
-    .btn-primary {
-      padding: 7px 12px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .btn-secondary {
-      background-color: var(--bg-card);
-      color: var(--text-primary);
-    }
-
-    .btn-primary {
-      background-color: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .saved-list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px;
-      border-radius: 7px;
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 6px;
-    }
-
-    .saved-list-info {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .saved-list-name {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .saved-list-url {
-      font-size: 10px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .delete-item-btn {
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 11px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
+    .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.36s; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Header Tipis -->
-    <header class="app-header">
-      <div class="brand-wrap">
-        <i data-lucide="tv" style="width:16px;height:16px;color:#60a5fa;flex-shrink:0;"></i>
-        <span class="brand-title">Shaka M3U Player</span>
+
+    <!-- ============================================================ -->
+    <!-- HEADER TIPIS (FIXED / DIAM)                                  -->
+    <!-- ============================================================ -->
+    <header class="shrink-0 h-11 bg-[#09090b] border-b border-borderDark px-3 flex items-center justify-between z-30">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-6 h-6 rounded-md bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+          <svg class="w-3.5 h-3.5 text-titleBright" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.14v14l11-7-11-7z"/>
+          </svg>
+        </div>
+        <span class="text-sm font-semibold tracking-tight text-titleBright truncate">Shaka M3U Player</span>
       </div>
-      <div class="header-actions">
-        <button type="button" class="icon-btn" id="openAddModalBtn" title="Tambah URL / Teks M3U">
-          <i data-lucide="plus" style="width:15px;height:15px;"></i>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Tambah URL / Teks M3U -->
+        <button
+          id="btnOpenAddModal"
+          type="button"
+          title="Tambah URL atau Teks M3U"
+          aria-label="Tambah URL atau Teks M3U"
+          class="w-8 h-8 rounded-lg bg-surface hover:bg-surfaceHover active:scale-95 border border-borderDark text-titleBright flex items-center justify-center transition"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
         </button>
-        <button type="button" class="icon-btn danger" id="openManageModalBtn" title="Hapus Playlist M3U">
-          <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+
+        <!-- Kelola / Hapus Playlist M3U -->
+        <button
+          id="btnOpenManageModal"
+          type="button"
+          title="Kelola & Hapus Playlist M3U"
+          aria-label="Kelola & Hapus Playlist M3U"
+          class="w-8 h-8 rounded-lg bg-surface hover:bg-red-950/60 active:scale-95 border border-borderDark hover:border-red-900/60 text-zinc-300 hover:text-red-300 flex items-center justify-center transition"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/>
+            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6M14 11v6"/>
+          </svg>
         </button>
-        <button type="button" class="icon-btn" id="refreshPlaylistBtn" title="Refresh Playlist">
-          <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
+
+        <!-- Refresh Playlist Aktif (Menggantikan Bersihkan Playlist) -->
+        <button
+          id="btnRefreshPlaylist"
+          type="button"
+          title="Refresh Playlist Saat Ini"
+          aria-label="Refresh Playlist Saat Ini"
+          class="w-8 h-8 rounded-lg bg-surface hover:bg-zinc-800 active:scale-95 border border-borderDark text-zinc-400 hover:text-titleBright flex items-center justify-center transition"
+        >
+          <svg id="refreshIcon" class="w-4 h-4 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
         </button>
       </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="main-content">
-      <!-- Player & Kontrol -->
-      <section class="player-wrapper">
-        <div class="video-container" id="videoContainer" data-shaka-player-container>
-          <video id="videoPlayer" class="screen-mode-normal" data-shaka-player playsinline crossorigin="anonymous"></video>
-          <div class="player-toast" id="playerToast"></div>
-        </div>
+    <!-- ============================================================ -->
+    <!-- BAGIAN UTAMA (PORTRAIT: 1 KOLOM | LANDSCAPE: 2 KOLOM)        -->
+    <!-- ============================================================ -->
+    <main class="main-layout">
 
-        <div class="now-playing-bar">
-          <div class="now-playing-title" id="nowPlayingTitle">Pilih video dari daftar playlist</div>
-          <span class="now-playing-format" id="nowPlayingFormat">READY</span>
-        </div>
-
-        <!-- Tombol Rewind & Forward -->
-        <div class="seek-controls">
-          <div class="seek-row">
-            <button type="button" class="seek-btn rew" data-seek="-15">-15 dtk</button>
-            <button type="button" class="seek-btn rew" data-seek="-30">-30 dtk</button>
-            <button type="button" class="seek-btn rew" data-seek="-60">-1 mnt</button>
-            <button type="button" class="seek-btn rew" data-seek="-300">-5 mnt</button>
-            <button type="button" class="seek-btn rew" data-seek="-600">-10 mnt</button>
+      <!-- PANEL KIRI (LANDSCAPE) / ATAS (PORTRAIT): PLAYER + REWIND/FORWARD -->
+      <div class="player-pane no-scrollbar">
+        <!-- 1. PEMUTAR VIDEO SHAKA PLAYER -->
+        <section aria-label="Pemutar Video" class="shrink-0 flex flex-col gap-1.5">
+          <div id="videoContainer" class="shaka-video-container mode-normal border border-borderDark shadow-lg">
+            <video
+              id="videoPlayer"
+              playsinline
+              preload="metadata"
+              poster="https://placehold.co/1280x720/111111/71717a?text=Shaka+M3U+Player"
+            ></video>
           </div>
-          <div class="seek-row">
-            <button type="button" class="seek-btn fwd" data-seek="10">+10 dtk</button>
-            <button type="button" class="seek-btn fwd" data-seek="30">+30 dtk</button>
-            <button type="button" class="seek-btn fwd" data-seek="60">+1 mnt</button>
-            <button type="button" class="seek-btn fwd" data-seek="300">+5 mnt</button>
-            <button type="button" class="seek-btn fwd" data-seek="600">+10 mnt</button>
+
+          <!-- Bar Info Video Aktif, Mode Layar & Fullscreen Portrait/Landscape -->
+          <div class="bg-surface border border-borderDark rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span id="nowPlayingBadge" class="hidden shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-titleBright border border-zinc-700">MPD</span>
+                <span id="nowPlayingDrmBadge" class="hidden shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-200 border border-amber-800/70">ClearKey</span>
+                <h1 id="nowPlayingTitle" class="text-xs sm:text-sm font-medium text-titleBright truncate">Pilih video atau tambahkan M3U</h1>
+              </div>
+              <p id="statusMessage" class="text-[10px] text-zinc-400 truncate mt-0.5">Mendukung DASH (.mpd), HLS (.m3u8), MP4, ClearKey DRM, Dropbox &amp; Google Drive.</p>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <!-- Tombol Mode Layar: Normal -> Zoom -> Fit -> Fill -->
+              <button
+                id="btnScreenMode"
+                type="button"
+                title="Ganti Mode Layar (Normal / Zoom / Fit / Fill)"
+                class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright flex items-center gap-1 transition"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                </svg>
+                <span id="screenModeLabel">Normal</span>
+              </button>
+
+              <button
+                id="btnFsPortrait"
+                type="button"
+                title="Fullscreen Portrait"
+                class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright flex items-center gap-1 transition"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="7" y="3" width="10" height="18" rx="2"/>
+                </svg>
+                <span class="hidden sm:inline">Portrait</span>
+              </button>
+              <button
+                id="btnFsLandscape"
+                type="button"
+                title="Fullscreen Landscape"
+                class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright flex items-center gap-1 transition"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="7" width="18" height="10" rx="2"/>
+                </svg>
+                <span class="hidden sm:inline">Landscape</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <!-- Mode Layar Pemutar: Normal, Zoom, Fit, Pas Layar (Fill) -->
-        <div class="screen-mode-bar" aria-label="Mode Layar">
-          <span class="screen-mode-label">LAYAR:</span>
-          <button type="button" class="screen-mode-btn active" data-screen-mode="normal">Normal</button>
-          <button type="button" class="screen-mode-btn" data-screen-mode="zoom">Zoom</button>
-          <button type="button" class="screen-mode-btn" data-screen-mode="fit">Fit</button>
-          <button type="button" class="screen-mode-btn" data-screen-mode="fill">Pas Layar</button>
-        </div>
-      </section>
+          <!-- Banner Error -->
+          <div id="errorBanner" class="hidden bg-red-950/70 border border-red-900/70 text-red-200 text-[11px] rounded-xl px-2.5 py-1.5 flex items-start justify-between gap-2">
+            <span id="errorText" class="leading-snug"></span>
+            <button id="btnCloseError" type="button" class="text-red-300 hover:text-white shrink-0" aria-label="Tutup error">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </section>
 
-      <!-- Baris Filter Sejajar: Opsi Playlist (Kiri) | Opsi Grup (Tengah) | Pencarian (Kanan) -->
-      <div class="filter-toolbar">
-        <select id="playlistFilter" class="filter-select" aria-label="Opsi Playlist">
-          <option value="ALL">Semua Playlist</option>
-        </select>
-        <select id="groupFilter" class="filter-select" aria-label="Opsi Grup">
-          <option value="ALL">Semua Grup</option>
-        </select>
-        <input type="search" id="searchInput" class="filter-search" placeholder="Cari video..." aria-label="Pencarian" />
+        <!-- 2. TOMBOL REWIND & FORWARD -->
+        <section aria-label="Kontrol Rewind dan Forward" class="shrink-0 bg-surface border border-borderDark rounded-xl p-1.5 flex flex-col gap-1.5">
+          <!-- Rewind -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[9px] font-semibold uppercase tracking-wider text-zinc-500 w-9 shrink-0 flex items-center gap-0.5">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>
+              </svg>
+              RWD
+            </span>
+            <div class="grid grid-cols-5 gap-1 flex-1 min-w-[230px]">
+              <button data-seek="-15" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">-15d</button>
+              <button data-seek="-30" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">-30d</button>
+              <button data-seek="-60" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">-1m</button>
+              <button data-seek="-300" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">-5m</button>
+              <button data-seek="-600" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">-10m</button>
+            </div>
+          </div>
+
+          <!-- Forward -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[9px] font-semibold uppercase tracking-wider text-zinc-500 w-9 shrink-0 flex items-center gap-0.5">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M13 17l5-5-5-5M6 17l5-5-5-5"/>
+              </svg>
+              FWD
+            </span>
+            <div class="grid grid-cols-5 gap-1 flex-1 min-w-[230px]">
+              <button data-seek="10" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">+10d</button>
+              <button data-seek="30" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">+30d</button>
+              <button data-seek="60" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">+1m</button>
+              <button data-seek="300" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">+5m</button>
+              <button data-seek="600" type="button" class="seek-btn py-1.5 px-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright text-center transition">+10m</button>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <!-- Area Daftar Playlist 2 Kolom Saja yang Dapat Di-scroll -->
-      <div class="playlist-scroll-area" id="playlistScrollArea">
-        <div class="playlist-grid" id="playlistGrid"></div>
+      <!-- PANEL KANAN (LANDSCAPE) / BAWAH (PORTRAIT): FILTER + DAFTAR PLAYLIST -->
+      <div class="playlist-pane">
+        <!-- 3. BARIS FILTER SEJAJAR 1 BARIS: PLAYLIST (KIRI) | GRUP (TENGAH) | PENCARIAN (KANAN) -->
+        <section aria-label="Filter Playlist" class="shrink-0 flex flex-nowrap items-center gap-1.5">
+          <!-- Paling Kiri: Opsi Playlist -->
+          <select
+            id="playlistSelector"
+            aria-label="Pilih Playlist Tersimpan"
+            class="flex-1 min-w-0 h-8 bg-surface border border-borderDark rounded-lg px-2 text-[11px] text-titleText focus:outline-none focus:border-zinc-500 truncate"
+          ></select>
+
+          <!-- Tengah: Opsi Grup -->
+          <select
+            id="groupFilter"
+            aria-label="Filter Grup"
+            class="flex-1 min-w-0 h-8 bg-surface border border-borderDark rounded-lg px-2 text-[11px] text-titleText focus:outline-none focus:border-zinc-500 truncate"
+          >
+            <option value="ALL">Semua Grup</option>
+          </select>
+
+          <!-- Paling Kanan: Input Pencarian -->
+          <div class="relative min-w-0" style="flex: 1.2;">
+            <svg class="w-3 h-3 text-zinc-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Cari video..."
+              class="w-full h-8 bg-surface border border-borderDark rounded-lg pl-6 pr-2 text-[11px] text-titleBright placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+            />
+          </div>
+        </section>
+
+        <!-- Ringkasan Jumlah Item -->
+        <div class="shrink-0 flex items-center justify-between px-0.5 text-[10px] text-zinc-500">
+          <span id="playlistSummary">Menampilkan 0 item</span>
+          <span id="activePlaylistLabel" class="truncate max-w-[55%]">Playlist Bawaan</span>
+        </div>
+
+        <!-- 4. AREA DAFTAR PLAYLIST (SATU-SATUNYA AREA YANG BISA DI-SCROLL) -->
+        <section aria-label="Daftar Playlist" class="playlist-scroll-area pb-2 pr-0.5">
+          <div id="playlistGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+          <!-- State Kosong -->
+          <div id="emptyState" class="hidden bg-surface border border-borderDark rounded-xl p-6 text-center mt-2">
+            <p class="text-xs sm:text-sm text-titleText font-medium">Tidak ada video di daftar</p>
+            <p class="text-[11px] text-zinc-500 mt-1">Tekan tombol <strong>+</strong> di header untuk menambahkan URL atau menempelkan teks M3U.</p>
+          </div>
+        </section>
       </div>
     </main>
 
-    <!-- Footer Tipis -->
-    <footer class="app-footer">
-      <span id="statusText">Siap</span>
-      <span id="channelCountText">0 item</span>
+    <!-- ============================================================ -->
+    <!-- FOOTER TIPIS (FIXED / DIAM)                                  -->
+    <!-- ============================================================ -->
+    <footer class="shrink-0 h-7 bg-[#09090b] border-t border-borderDark px-3 flex items-center justify-between text-[10px] text-zinc-500 z-30">
+      <span>&copy; 2026 Shaka M3U Player</span>
+      <span id="footerStatus" class="truncate max-w-[60%]">Siap</span>
     </footer>
   </div>
 
-  <!-- Modal Tambah Playlist -->
-  <div class="modal-backdrop" id="addModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <span class="modal-title">Tambah Playlist M3U</span>
-        <button type="button" class="icon-btn" id="closeAddModalBtn">
-          <i data-lucide="x" style="width:14px;height:14px;"></i>
+  <!-- ============================================================ -->
+  <!-- MODAL: TAMBAH URL / TEKS M3U                                 -->
+  <!-- ============================================================ -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+    <div class="bg-surface border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-titleBright">Tambah Playlist M3U</h2>
+        <button id="btnCloseAddModal" type="button" class="text-zinc-400 hover:text-white p-1" aria-label="Tutup">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
         </button>
       </div>
-      <div class="field-group">
-        <label class="field-label" for="playlistNameInput">Nama Playlist</label>
-        <input type="text" id="playlistNameInput" class="field-input" placeholder="Contoh: Sports & Drive" />
+
+      <!-- Tab Mode -->
+      <div class="px-4 pt-3 flex gap-1.5">
+        <button id="tabModeUrl" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-200 text-black transition">URL M3U</button>
+        <button id="tabModeText" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">Tempel Teks M3U</button>
       </div>
-      <div class="field-group">
-        <label class="field-label" for="playlistUrlInput">URL M3U (Opsional jika menempel teks M3U di bawah)</label>
-        <input type="url" id="playlistUrlInput" class="field-input" placeholder="https://contoh.com/playlist.m3u" />
+
+      <form id="addM3uForm" class="p-4 flex flex-col gap-3">
+        <div>
+          <label for="m3uNameInput" class="block text-xs text-zinc-400 mb-1">Nama Playlist (opsional)</label>
+          <input
+            id="m3uNameInput"
+            type="text"
+            placeholder="Misal: Sports TV &amp; Film"
+            class="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-xs text-titleBright placeholder-zinc-600 focus:outline-none focus:border-zinc-500"
+          />
+        </div>
+
+        <div id="urlInputGroup">
+          <label for="m3uUrlInput" class="block text-xs text-zinc-400 mb-1">URL Playlist / Video</label>
+          <input
+            id="m3uUrlInput"
+            type="url"
+            placeholder="https://contoh.com/playlist.m3u"
+            class="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-xs text-titleBright placeholder-zinc-600 focus:outline-none focus:border-zinc-500"
+          />
+          <p class="text-[10px] text-zinc-500 mt-1.5 leading-relaxed">
+            Mendukung <span class="text-zinc-300">.m3u</span>, <span class="text-zinc-300">.m3u8</span>, <span class="text-zinc-300">.mpd</span>, <span class="text-zinc-300">.mp4</span>, tautan <span class="text-zinc-300">Dropbox</span> (<code class="text-zinc-300">?dl=0</code> &rarr; <code class="text-zinc-300">?raw=1</code>), dan <span class="text-zinc-300">Google Drive</span>.
+          </p>
+        </div>
+
+        <div id="textInputGroup" class="hidden">
+          <label for="m3uTextInput" class="block text-xs text-zinc-400 mb-1">Teks Playlist M3U</label>
+          <textarea
+            id="m3uTextInput"
+            rows="6"
+            placeholder='#EXTINF:-1 group-title="SPORTS" tvg-logo="https://...",Nama Channel&#10;#KODIPROP:inputstream.adaptive.license_type=clearkey&#10;#KODIPROP:inputstream.adaptive.license_key=KID:KEY&#10;https://contoh.com/stream.mpd'
+            class="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-[11px] font-mono text-titleBright placeholder-zinc-600 focus:outline-none focus:border-zinc-500 resize-y"
+          ></textarea>
+          <p class="text-[10px] text-zinc-500 mt-1 leading-relaxed">
+            Otomatis membaca <code class="text-zinc-300">group-title</code>, <code class="text-zinc-300">tvg-logo</code>, dan <code class="text-zinc-300">#KODIPROP</code> ClearKey (<code class="text-zinc-300">KID:KEY</code> maupun JSON).
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            id="btnCancelAdd"
+            type="button"
+            class="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition"
+          >
+            Batal
+          </button>
+          <button
+            id="btnSubmitAdd"
+            type="submit"
+            class="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-white text-black text-xs font-semibold transition"
+          >
+            <span id="btnSubmitAddText">Muat &amp; Simpan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: KELOLA & HAPUS PLAYLIST                               -->
+  <!-- ============================================================ -->
+  <div id="manageModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+    <div class="bg-surface border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-titleBright">Kelola &amp; Hapus Playlist M3U</h2>
+        <button id="btnCloseManageModal" type="button" class="text-zinc-400 hover:text-white p-1" aria-label="Tutup">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
       </div>
-      <div class="field-group">
-        <label class="field-label" for="playlistRawInput">Atau Tempel Teks M3U / #KODIPROP / Link Drive</label>
-        <textarea id="playlistRawInput" class="field-textarea" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Demo&quot;,Sample&#10;https://drive.usercontent.google.com/download?id=...&export=download&confirm=t"></textarea>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn-secondary" id="cancelAddBtn">Batal</button>
-        <button type="button" class="btn-primary" id="savePlaylistBtn">Simpan & Muat</button>
+
+      <div class="p-4 flex flex-col gap-3">
+        <p class="text-xs text-zinc-400">Daftar playlist tersimpan di perangkat ini:</p>
+        <div id="savedPlaylistsList" class="flex flex-col gap-2 max-h-64 overflow-y-auto"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
+          <button
+            id="btnDeleteAllSaved"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-900/60 text-xs text-red-200 transition"
+          >
+            Hapus Semua
+          </button>
+          <button
+            id="btnDoneManage"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200 transition"
+          >
+            Selesai
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal Hapus Playlist -->
-  <div class="modal-backdrop" id="manageModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <span class="modal-title">Hapus Playlist Tersimpan</span>
-        <button type="button" class="icon-btn" id="closeManageModalBtn">
-          <i data-lucide="x" style="width:14px;height:14px;"></i>
-        </button>
-      </div>
-      <div id="savedPlaylistsContainer"></div>
-      <div class="btn-row">
-        <button type="button" class="btn-secondary" id="closeManageFooterBtn">Tutup</button>
-      </div>
-    </div>
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="bg-zinc-900/95 border border-zinc-700 text-titleBright text-xs font-medium px-3.5 py-2 rounded-full shadow-xl whitespace-nowrap"></div>
   </div>
 
   <script>
-    lucide.createIcons();
+    (function () {
+      'use strict';
 
-    const STORAGE_KEY = 'shaka_m3u_playlists_v6';
+      // ============================================================
+      // KONSTANTA & DATA BAWAAN
+      // ============================================================
+      const STORAGE_KEY = 'shaka_m3u_player_saved_v4';
+      const DEFAULT_PLAYLIST_ID = '__default__';
+      const FALLBACK_THUMB = 'https://placehold.co/640x360/111111/71717a?text=Tanpa+Preview';
 
-    const DEFAULT_M3U_TEXT = `#EXTM3U
-#EXTINF:-1 group-title="Sample Stream" tvg-logo="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",Big Buck Bunny (MP4)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4
-#EXTINF:-1 group-title="Sample Stream" tvg-logo="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",Elephants Dream (MP4)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4
-#EXTINF:-1 group-title="HLS Demo",Apple BipBop HLS (M3U8)
-https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
-#EXTINF:-1 group-title="DASH Demo",Shaka Angel One (MPD)
-https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
+      const SCREEN_MODES = [
+        { id: 'normal', label: 'Normal', className: 'mode-normal', desc: 'Normal (Contain)' },
+        { id: 'zoom', label: 'Zoom', className: 'mode-zoom', desc: 'Zoom (Cover)' },
+        { id: 'fit', label: 'Fit', className: 'mode-fit', desc: 'Fit (Scale-Down)' },
+        { id: 'fill', label: 'Fill', className: 'mode-fill', desc: 'Fill (Paskan Layar)' }
+      ];
 
-    let playlists = [];
-    let allItems = [];
-    let activeItem = null;
-    let shakaPlayer = null;
-    let shakaUi = null;
-    let toastTimer = null;
-
-    const videoEl = document.getElementById('videoPlayer');
-    const videoContainer = document.getElementById('videoContainer');
-    const playerToast = document.getElementById('playerToast');
-    const nowPlayingTitle = document.getElementById('nowPlayingTitle');
-    const nowPlayingFormat = document.getElementById('nowPlayingFormat');
-    const playlistFilter = document.getElementById('playlistFilter');
-    const groupFilter = document.getElementById('groupFilter');
-    const searchInput = document.getElementById('searchInput');
-    const playlistGrid = document.getElementById('playlistGrid');
-    const statusText = document.getElementById('statusText');
-    const channelCountText = document.getElementById('channelCountText');
-
-    function showToast(msg) {
-      playerToast.textContent = msg;
-      playerToast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => playerToast.classList.remove('show'), 1800);
-    }
-
-    function setStatus(msg) {
-      statusText.textContent = msg;
-    }
-
-    function extractGoogleDriveId(url) {
-      if (!url) return null;
-      const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-      if (m1) return m1[1];
-      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (m2) return m2[1];
-      return null;
-    }
-
-    function normalizeMediaUrl(rawUrl) {
-      let url = (rawUrl || '').trim();
-      if (!url) return '';
-
-      if (url.includes('drive.usercontent.google.com/download')) {
-        return url;
-      }
-
-      if (url.includes('dropbox.com')) {
-        if (url.includes('dl=0')) {
-          url = url.replace(/([?&])dl=0(&|$)/, '$1raw=1$2').replace(/&$/, '');
-        } else if (!url.includes('raw=1') && !url.includes('dl=1')) {
-          url += (url.includes('?') ? '&' : '?') + 'raw=1';
-        }
-        return url;
-      }
-
-      if (url.includes('drive.google.com')) {
-        const id = extractGoogleDriveId(url);
-        if (id) {
-          const hasConfirm = url.includes('confirm=t');
-          return `https://drive.usercontent.google.com/download?id=${id}&export=download${hasConfirm ? '&confirm=t' : ''}`;
-        }
-      }
-
-      return url;
-    }
-
-    function detectFormat(url) {
-      const lower = (url || '').toLowerCase();
-      if (lower.includes('.mpd')) return 'MPD';
-      if (lower.includes('.m3u8')) return 'M3U8';
-      if (lower.includes('.mp4')) return 'MP4';
-      if (lower.includes('.webm')) return 'WEBM';
-      if (lower.includes('.mkv')) return 'MKV';
-      if (lower.includes('drive.google.com') || lower.includes('drive.usercontent.google.com')) return 'GDRIVE';
-      if (lower.includes('dropbox.com')) return 'DROPBOX';
-      return 'STREAM';
-    }
-
-    function parseClearKey(rawLicenseKey) {
-      if (!rawLicenseKey) return null;
-      const trimmed = rawLicenseKey.trim();
-      if (trimmed.startsWith('{')) {
-        try {
-          const parsed = JSON.parse(trimmed);
-          if (parsed.keys && Array.isArray(parsed.keys)) {
-            const map = {};
-            parsed.keys.forEach((k) => {
-              if (k.kid && k.k) map[k.kid] = k.k;
-            });
-            return Object.keys(map).length ? map : null;
-          }
-          return parsed;
-        } catch (_) {
-          return null;
-        }
-      }
-      const parts = trimmed.split(':');
-      if (parts.length === 2 && parts[0] && parts[1]) {
-        return { [parts[0].trim()]: parts[1].trim() };
-      }
-      return null;
-    }
-
-    function parseM3UContent(m3uText, playlistId, playlistName) {
-      const lines = (m3uText || '').split(/\r?\n/);
-      const items = [];
-      let currentMeta = null;
-      let currentClearKey = null;
-      let licenseType = '';
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        if (line.startsWith('#EXTINF:')) {
-          currentClearKey = null;
-          licenseType = '';
-
-          const commaIdx = line.indexOf(',');
-          const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : `Item ${items.length + 1}`;
-          const attrsPart = commaIdx !== -1 ? line.slice(0, commaIdx) : line;
-
-          const groupMatch = attrsPart.match(/group-title="([^"]*)"/i) || attrsPart.match(/group-title=([^,\s]+)/i);
-          const logoMatch = attrsPart.match(/tvg-logo="([^"]*)"/i) || attrsPart.match(/tvg-logo=([^,\s]+)/i);
-
-          currentMeta = {
-            name: title || 'Tanpa Judul',
-            group: groupMatch ? groupMatch[1].trim() : 'Umum',
-            logo: logoMatch ? logoMatch[1].trim() : ''
-          };
-        } else if (line.startsWith('#KODIPROP:')) {
-          const prop = line.slice('#KODIPROP:'.length).trim();
-          const eqIdx = prop.indexOf('=');
-          if (eqIdx !== -1) {
-            const key = prop.slice(0, eqIdx).trim().toLowerCase();
-            const val = prop.slice(eqIdx + 1).trim();
-            if (key.endsWith('license_type')) {
-              licenseType = val.toLowerCase();
-            } else if (key.endsWith('license_key')) {
-              currentClearKey = parseClearKey(val);
-            }
-          }
-        } else if (!line.startsWith('#')) {
-          const rawUrl = line;
-          const normalizedUrl = normalizeMediaUrl(rawUrl);
-          const meta = currentMeta || {
-            name: `Stream ${items.length + 1}`,
-            group: 'Umum',
-            logo: ''
-          };
-
-          items.push({
-            id: `${playlistId}_${items.length}_${Math.random().toString(36).slice(2, 7)}`,
-            playlistId,
-            playlistName,
-            name: meta.name,
-            group: meta.group,
-            logo: meta.logo,
-            rawUrl,
-            url: normalizedUrl,
-            format: detectFormat(rawUrl),
-            clearKeys: (licenseType === 'clearkey' || currentClearKey) ? currentClearKey : null
-          });
-
-          currentMeta = null;
-          currentClearKey = null;
-          licenseType = '';
-        }
-      }
-
-      return items;
-    }
-
-    function loadSavedPlaylists() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            playlists = parsed;
-            return;
-          }
-        }
-      } catch (_) {}
-
-      playlists = [
+      const DEFAULT_ITEMS = [
         {
-          id: 'default_demo',
-          name: 'Playlist Bawaan',
-          url: '',
-          rawText: DEFAULT_M3U_TEXT
+          id: 'demo-dash-1',
+          title: 'Big Buck Bunny (DASH)',
+          url: 'https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd',
+          logo: 'https://placehold.co/640x360/18181b/e4e4e7?text=DASH+BBB+30fps',
+          group: 'Demo DASH',
+          format: 'DASH',
+          drm: null
+        },
+        {
+          id: 'demo-hls-1',
+          title: 'Sintel Trailer (HLS)',
+          url: 'https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8',
+          logo: 'https://placehold.co/640x360/18181b/e4e4e7?text=HLS+Sintel',
+          group: 'Demo HLS',
+          format: 'HLS',
+          drm: null
+        },
+        {
+          id: 'demo-mp4-1',
+          title: 'For Bigger Blazes (MP4)',
+          url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+          logo: 'https://placehold.co/640x360/18181b/e4e4e7?text=MP4+Blazes',
+          group: 'Demo MP4',
+          format: 'MP4',
+          drm: null
+        },
+        {
+          id: 'demo-mp4-2',
+          title: 'For Bigger Escape (MP4)',
+          url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+          logo: 'https://placehold.co/640x360/18181b/e4e4e7?text=MP4+Escape',
+          group: 'Demo MP4',
+          format: 'MP4',
+          drm: null
         }
       ];
-      savePlaylistsToStorage();
-    }
 
-    function savePlaylistsToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists));
-      } catch (_) {}
-    }
+      // ============================================================
+      // STATE APLIKASI
+      // ============================================================
+      let shakaPlayer = null;
+      let shakaUI = null;
+      let savedPlaylists = [];
+      let activePlaylistId = DEFAULT_PLAYLIST_ID;
+      let currentItems = [...DEFAULT_ITEMS];
+      let currentPlayingItem = null;
+      let addMode = 'url';
+      let toastTimer = null;
+      let currentScreenModeIdx = 0;
 
-    async function fetchSinglePlaylist(pl) {
-      if (pl.url) {
-        const response = await fetch(pl.url, { cache: 'no-store' });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const text = await response.text();
-        pl.rawText = text;
-        return parseM3UContent(text, pl.id, pl.name);
+      // ============================================================
+      // REFERENSI DOM
+      // ============================================================
+      const elVideoContainer = document.getElementById('videoContainer');
+      const elVideo = document.getElementById('videoPlayer');
+      const elNowPlayingTitle = document.getElementById('nowPlayingTitle');
+      const elNowPlayingBadge = document.getElementById('nowPlayingBadge');
+      const elNowPlayingDrmBadge = document.getElementById('nowPlayingDrmBadge');
+      const elStatusMessage = document.getElementById('statusMessage');
+      const elFooterStatus = document.getElementById('footerStatus');
+      const elErrorBanner = document.getElementById('errorBanner');
+      const elErrorText = document.getElementById('errorText');
+      const elPlaylistGrid = document.getElementById('playlistGrid');
+      const elEmptyState = document.getElementById('emptyState');
+      const elPlaylistSummary = document.getElementById('playlistSummary');
+      const elActivePlaylistLabel = document.getElementById('activePlaylistLabel');
+      const elSearchInput = document.getElementById('searchInput');
+      const elGroupFilter = document.getElementById('groupFilter');
+      const elPlaylistSelector = document.getElementById('playlistSelector');
+      const elScreenModeLabel = document.getElementById('screenModeLabel');
+      const elRefreshIcon = document.getElementById('refreshIcon');
+
+      const elAddModal = document.getElementById('addModal');
+      const elAddM3uForm = document.getElementById('addM3uForm');
+      const elM3uNameInput = document.getElementById('m3uNameInput');
+      const elM3uUrlInput = document.getElementById('m3uUrlInput');
+      const elM3uTextInput = document.getElementById('m3uTextInput');
+      const elUrlInputGroup = document.getElementById('urlInputGroup');
+      const elTextInputGroup = document.getElementById('textInputGroup');
+      const elTabModeUrl = document.getElementById('tabModeUrl');
+      const elTabModeText = document.getElementById('tabModeText');
+      const elBtnSubmitAddText = document.getElementById('btnSubmitAddText');
+
+      const elManageModal = document.getElementById('manageModal');
+      const elSavedPlaylistsList = document.getElementById('savedPlaylistsList');
+      const elToast = document.getElementById('toast');
+      const elToastText = document.getElementById('toastText');
+
+      // ============================================================
+      // UTILITAS UI
+      // ============================================================
+      function showToast(msg) {
+        elToastText.textContent = msg;
+        elToast.classList.remove('opacity-0');
+        elToast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          elToast.classList.remove('opacity-100');
+          elToast.classList.add('opacity-0');
+        }, 2000);
       }
-      return parseM3UContent(pl.rawText || '', pl.id, pl.name);
-    }
 
-    async function rebuildAllPlaylists(showLoadingStatus = true) {
-      if (showLoadingStatus) setStatus('Memuat playlist...');
-      const combined = [];
+      function setStatus(msg) {
+        elStatusMessage.textContent = msg;
+        elFooterStatus.textContent = msg;
+      }
 
-      for (const pl of playlists) {
-        try {
-          const parsedItems = await fetchSinglePlaylist(pl);
-          combined.push(...parsedItems);
-        } catch (err) {
-          if (pl.rawText) {
-            combined.push(...parseM3UContent(pl.rawText, pl.id, pl.name));
+      function showError(msg) {
+        elErrorText.textContent = msg;
+        elErrorBanner.classList.remove('hidden');
+        elFooterStatus.textContent = 'Terjadi kesalahan';
+      }
+
+      function hideError() {
+        elErrorBanner.classList.add('hidden');
+        elErrorText.textContent = '';
+      }
+
+      function formatSeekLabel(sec) {
+        const abs = Math.abs(sec);
+        const sign = sec < 0 ? '-' : '+';
+        return abs >= 60 ? `${sign}${abs / 60}m` : `${sign}${abs}d`;
+      }
+
+      // ============================================================
+      // FUNGSI MODE LAYAR SHAKA PLAYER
+      // ============================================================
+      function cycleScreenMode() {
+        currentScreenModeIdx = (currentScreenModeIdx + 1) % SCREEN_MODES.length;
+        const mode = SCREEN_MODES[currentScreenModeIdx];
+
+        SCREEN_MODES.forEach((m) => elVideoContainer.classList.remove(m.className));
+        elVideoContainer.classList.add(mode.className);
+        elScreenModeLabel.textContent = mode.label;
+
+        showToast(`Mode Layar: ${mode.desc}`);
+      }
+
+      // ============================================================
+      // KONVERSI URL CLOUD & DETEKSI FORMAT
+      // ============================================================
+      function normalizeVideoUrl(rawUrl) {
+        let url = (rawUrl || '').trim();
+        if (!url) return url;
+
+        if (/dropbox\.com/i.test(url)) {
+          if (/[?&]dl=0/i.test(url)) {
+            url = url.replace(/([?&])dl=0/i, '$1raw=1');
+          } else if (!/[?&]raw=1/i.test(url)) {
+            url += (url.includes('?') ? '&' : '?') + 'raw=1';
           }
-          setStatus(`Sebagian gagal dimuat (${pl.name}): ${err.message}`);
-        }
-      }
-
-      savePlaylistsToStorage();
-      allItems = combined;
-      populateFilterDropdowns();
-      renderPlaylistGrid();
-      channelCountText.textContent = `${allItems.length} item`;
-      if (!statusText.textContent.startsWith('Sebagian')) {
-        setStatus('Siap');
-      }
-    }
-
-    function populateFilterDropdowns() {
-      const prevPlaylist = playlistFilter.value || 'ALL';
-      const prevGroup = groupFilter.value || 'ALL';
-
-      playlistFilter.innerHTML = '<option value="ALL">Semua Playlist</option>';
-      playlists.forEach((pl) => {
-        const opt = document.createElement('option');
-        opt.value = pl.id;
-        opt.textContent = pl.name;
-        playlistFilter.appendChild(opt);
-      });
-      playlistFilter.value = [...playlistFilter.options].some((o) => o.value === prevPlaylist) ? prevPlaylist : 'ALL';
-
-      const groups = [...new Set(allItems.map((it) => it.group).filter(Boolean))];
-      groupFilter.innerHTML = '<option value="ALL">Semua Grup</option>';
-      groups.forEach((grp) => {
-        const opt = document.createElement('option');
-        opt.value = grp;
-        opt.textContent = grp;
-        groupFilter.appendChild(opt);
-      });
-      groupFilter.value = [...groupFilter.options].some((o) => o.value === prevGroup) ? prevGroup : 'ALL';
-    }
-
-    function getFilteredItems() {
-      const selectedPl = playlistFilter.value;
-      const selectedGrp = groupFilter.value;
-      const keyword = (searchInput.value || '').trim().toLowerCase();
-
-      return allItems.filter((item) => {
-        if (selectedPl !== 'ALL' && item.playlistId !== selectedPl) return false;
-        if (selectedGrp !== 'ALL' && item.group !== selectedGrp) return false;
-        if (keyword) {
-          const hay = `${item.name} ${item.group} ${item.playlistName}`.toLowerCase();
-          if (!hay.includes(keyword)) return false;
-        }
-        return true;
-      });
-    }
-
-    function renderPlaylistGrid() {
-      const filtered = getFilteredItems();
-      playlistGrid.innerHTML = '';
-
-      if (filtered.length === 0) {
-        playlistGrid.innerHTML = '<div class="empty-state">Tidak ada video yang cocok dengan filter.</div>';
-        return;
-      }
-
-      filtered.forEach((item) => {
-        const card = document.createElement('div');
-        card.className = 'channel-card' + (activeItem && activeItem.id === item.id ? ' active' : '');
-        card.dataset.id = item.id;
-
-        const thumbBox = document.createElement('div');
-        thumbBox.className = 'thumb-box';
-
-        if (item.logo) {
-          const img = document.createElement('img');
-          img.src = item.logo;
-          img.alt = item.name;
-          img.loading = 'lazy';
-          img.onerror = () => {
-            img.remove();
-            thumbBox.insertAdjacentHTML('afterbegin', '<div class="thumb-fallback"><span>NO LOGO</span></div>');
-          };
-          thumbBox.appendChild(img);
-        } else {
-          thumbBox.innerHTML = '<div class="thumb-fallback"><span>NO LOGO</span></div>';
+          return url;
         }
 
-        const badgeRow = document.createElement('div');
-        badgeRow.className = 'badge-row';
-        badgeRow.innerHTML = `<span class="mini-badge">${item.format}</span>${item.clearKeys ? '<span class="mini-badge drm">DRM</span>' : ''}`;
-        thumbBox.appendChild(badgeRow);
+        const gdriveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+        if (gdriveMatch && gdriveMatch[1]) {
+          return `https://drive.google.com/uc?export=download&id=${gdriveMatch[1]}`;
+        }
 
-        const meta = document.createElement('div');
-        meta.className = 'channel-meta';
-        meta.innerHTML = `
-          <div class="channel-name">${escapeHtml(item.name)}</div>
-          <div class="channel-group">${escapeHtml(item.group)}</div>
-        `;
-
-        card.appendChild(thumbBox);
-        card.appendChild(meta);
-        card.addEventListener('click', () => playChannelItem(item));
-        playlistGrid.appendChild(card);
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    async function initShakaPlayer() {
-      shaka.polyfill.installAll();
-      if (!shaka.Player.isBrowserSupported()) {
-        setStatus('Browser tidak mendukung Shaka Player');
-        return;
+        return url;
       }
 
-      shakaPlayer = new shaka.Player();
-      await shakaPlayer.attach(videoEl);
+      function detectFormat(url) {
+        const clean = (url || '').split('?')[0].split('#')[0].toLowerCase();
+        if (clean.endsWith('.mpd') || clean.includes('/mpd')) return 'DASH';
+        if (clean.endsWith('.m3u8') || clean.includes('.m3u8')) return 'HLS';
+        if (clean.endsWith('.mp4')) return 'MP4';
+        if (clean.endsWith('.webm')) return 'WEBM';
+        if (clean.endsWith('.mkv')) return 'MKV';
+        if (clean.endsWith('.ts')) return 'TS';
+        if (/dropbox\.com|drive\.google\.com/i.test(url)) return 'CLOUD';
+        return 'STREAM';
+      }
 
-      shakaUi = new shaka.ui.Overlay(shakaPlayer, videoContainer, videoEl);
-      shakaUi.configure({
-        controlPanelElements: [
-          'play_pause',
-          'time_and_duration',
-          'spacer',
-          'fullscreen',
-          'overflow_menu'
-        ],
-        overflowMenuButtons: [
-          'quality',
-          'language',
-          'captions',
-          'playback_rate',
-          'picture_in_picture',
-          'cast',
-          'airplay',
-          'loop',
-          'statistics'
-        ],
-        addSeekBar: true
-      });
-
-      shakaPlayer.addEventListener('error', (event) => {
-        const detail = event.detail || {};
-        setStatus(`Error Shaka (${detail.code || 'ERR'})`);
-      });
-
-      document.addEventListener('fullscreenchange', handleFullscreenOrientation);
-      document.addEventListener('webkitfullscreenchange', handleFullscreenOrientation);
-    }
-
-    async function handleFullscreenOrientation() {
-      const fsElement = document.fullscreenElement || document.webkitFullscreenElement;
-      const isPlayerFullscreen = fsElement === videoContainer;
-
-      if (isPlayerFullscreen) {
-        const vw = videoEl.videoWidth || 0;
-        const vh = videoEl.videoHeight || 0;
-        const isVideoPortrait = vh > vw && vw > 0;
-        const targetLock = isVideoPortrait ? 'portrait-primary' : 'landscape-primary';
-
+      function base64UrlToHex(b64u) {
         try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            await screen.orientation.lock(targetLock);
+          const pad = '='.repeat((4 - (b64u.length % 4)) % 4);
+          const base64 = (b64u + pad).replace(/-/g, '+').replace(/_/g, '/');
+          const raw = atob(base64);
+          let hex = '';
+          for (let i = 0; i < raw.length; i++) {
+            hex += raw.charCodeAt(i).toString(16).padStart(2, '0');
           }
-        } catch (_) {}
-
-        showToast(isVideoPortrait ? 'Fullscreen Potrait' : 'Fullscreen Landscape');
-      } else {
-        try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            await screen.orientation.lock('portrait-primary');
-          } else if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-            screen.orientation.unlock();
-          }
-        } catch (_) {}
+          return hex;
+        } catch {
+          return b64u;
+        }
       }
-    }
 
-    async function playChannelItem(item) {
-      if (!shakaPlayer || !item) return;
-      activeItem = item;
-      nowPlayingTitle.textContent = item.name;
-      nowPlayingFormat.textContent = item.format;
-      renderPlaylistGrid();
+      // ============================================================
+      // PARSER CLEARKEY (#KODIPROP) & M3U
+      // ============================================================
+      function parseClearKeyValue(rawValue) {
+        const clearKeys = {};
+        if (!rawValue) return clearKeys;
+        const val = rawValue.trim();
 
-      const drmConfig = item.clearKeys
-        ? { drm: { clearKeys: item.clearKeys } }
-        : { drm: { clearKeys: {} } };
-      shakaPlayer.configure(drmConfig);
-
-      const isDrive = item.rawUrl.includes('drive.google.com') || item.rawUrl.includes('drive.usercontent.google.com');
-
-      try {
-        setStatus(`Memutar: ${item.name}`);
-        await shakaPlayer.load(item.url);
-        try {
-          await videoEl.play();
-        } catch (_) {}
-        setStatus(`Memutar: ${item.name}`);
-      } catch (err) {
-        if (isDrive) {
+        if (val.startsWith('{')) {
           try {
-            await shakaPlayer.unload();
-            videoEl.removeAttribute('crossorigin');
-            videoEl.src = item.rawUrl;
-            await videoEl.play();
-            setStatus(`Memutar (Direct Video): ${item.name}`);
-            return;
-          } catch (_) {
-            setStatus('Google Drive diblokir CORS/kebijakan browser (berfungsi di ExoPlayer Android)');
-            showToast('Drive diblokir browser (CORS)');
-            return;
+            const parsed = JSON.parse(val);
+            if (Array.isArray(parsed.keys)) {
+              parsed.keys.forEach((k) => {
+                if (k.kid && k.k) {
+                  clearKeys[base64UrlToHex(k.kid)] = base64UrlToHex(k.k);
+                }
+              });
+            } else {
+              Object.entries(parsed).forEach(([kid, key]) => {
+                if (typeof kid === 'string' && typeof key === 'string') {
+                  clearKeys[kid.trim()] = key.trim();
+                }
+              });
+            }
+            return clearKeys;
+          } catch (e) {
+            console.warn('Gagal parse JSON ClearKey:', e);
           }
         }
-        setStatus(`Gagal memuat stream (${err?.code || 'Error'})`);
-      }
-    }
 
-    /* Tombol Rewind & Forward */
-    document.querySelectorAll('.seek-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const delta = Number(btn.dataset.seek || 0);
-        if (!Number.isFinite(videoEl.currentTime)) return;
-        const duration = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : Infinity;
-        const nextTime = Math.max(0, Math.min(duration, videoEl.currentTime + delta));
-        videoEl.currentTime = nextTime;
-        showToast(`${delta > 0 ? '+' : ''}${delta} dtk`);
-      });
-    });
-
-    /* Mode Layar: Normal, Zoom, Fit, Pas Layar (Fill) */
-    document.querySelectorAll('.screen-mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.screenMode;
-        document.querySelectorAll('.screen-mode-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-
-        videoEl.classList.remove('screen-mode-normal', 'screen-mode-zoom', 'screen-mode-fit', 'screen-mode-fill');
-        videoEl.classList.add(`screen-mode-${mode}`);
-
-        const labels = {
-          normal: 'Mode Normal',
-          zoom: 'Mode Zoom',
-          fit: 'Mode Fit',
-          fill: 'Mode Pas Layar'
-        };
-        showToast(labels[mode] || 'Mode Layar');
-      });
-    });
-
-    /* Tombol Refresh Playlist */
-    const refreshBtn = document.getElementById('refreshPlaylistBtn');
-    refreshBtn.addEventListener('click', async () => {
-      refreshBtn.classList.add('spinning');
-      try {
-        await rebuildAllPlaylists(true);
-        showToast('Playlist diperbarui');
-      } finally {
-        refreshBtn.classList.remove('spinning');
-      }
-    });
-
-    /* Filter & Pencarian */
-    playlistFilter.addEventListener('change', renderPlaylistGrid);
-    groupFilter.addEventListener('change', renderPlaylistGrid);
-    searchInput.addEventListener('input', renderPlaylistGrid);
-
-    /* Modal Tambah Playlist */
-    const addModal = document.getElementById('addModal');
-    document.getElementById('openAddModalBtn').addEventListener('click', () => addModal.classList.add('open'));
-    document.getElementById('closeAddModalBtn').addEventListener('click', () => addModal.classList.remove('open'));
-    document.getElementById('cancelAddBtn').addEventListener('click', () => addModal.classList.remove('open'));
-
-    document.getElementById('savePlaylistBtn').addEventListener('click', async () => {
-      const nameVal = document.getElementById('playlistNameInput').value.trim();
-      const urlVal = document.getElementById('playlistUrlInput').value.trim();
-      const rawVal = document.getElementById('playlistRawInput').value.trim();
-
-      if (!urlVal && !rawVal) {
-        showToast('Isi URL M3U atau tempel teks M3U');
-        return;
-      }
-
-      const newPlaylist = {
-        id: 'pl_' + Date.now(),
-        name: nameVal || (urlVal ? new URL(urlVal).hostname : `Playlist ${playlists.length + 1}`),
-        url: urlVal,
-        rawText: rawVal
-      };
-
-      playlists.push(newPlaylist);
-      savePlaylistsToStorage();
-
-      document.getElementById('playlistNameInput').value = '';
-      document.getElementById('playlistUrlInput').value = '';
-      document.getElementById('playlistRawInput').value = '';
-      addModal.classList.remove('open');
-
-      await rebuildAllPlaylists(true);
-      showToast('Playlist ditambahkan');
-    });
-
-    /* Modal Hapus Playlist */
-    const manageModal = document.getElementById('manageModal');
-    const savedPlaylistsContainer = document.getElementById('savedPlaylistsContainer');
-
-    function renderSavedPlaylistsModal() {
-      savedPlaylistsContainer.innerHTML = '';
-      if (playlists.length === 0) {
-        savedPlaylistsContainer.innerHTML = '<div class="empty-state">Belum ada playlist tersimpan.</div>';
-        return;
-      }
-
-      playlists.forEach((pl) => {
-        const row = document.createElement('div');
-        row.className = 'saved-list-item';
-        row.innerHTML = `
-          <div class="saved-list-info">
-            <div class="saved-list-name">${escapeHtml(pl.name)}</div>
-            <div class="saved-list-url">${escapeHtml(pl.url || 'Teks M3U Lokal')}</div>
-          </div>
-          <button type="button" class="delete-item-btn" data-del-id="${pl.id}">Hapus</button>
-        `;
-        row.querySelector('[data-del-id]').addEventListener('click', async () => {
-          playlists = playlists.filter((item) => item.id !== pl.id);
-          savePlaylistsToStorage();
-          renderSavedPlaylistsModal();
-          await rebuildAllPlaylists(false);
-          showToast('Playlist dihapus');
+        val.split(',').forEach((pair) => {
+          const idx = pair.indexOf(':');
+          if (idx > 0) {
+            const kid = pair.substring(0, idx).trim();
+            const key = pair.substring(idx + 1).trim();
+            if (kid && key) clearKeys[kid] = key;
+          }
         });
-        savedPlaylistsContainer.appendChild(row);
+
+        return clearKeys;
+      }
+
+      function parseM3U(text) {
+        const lines = (text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        const items = [];
+
+        let pendingTitle = null;
+        let pendingLogo = '';
+        let pendingGroup = 'Umum';
+        let pendingLicenseType = '';
+        let pendingLicenseKey = '';
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          if (line.startsWith('#EXTINF:')) {
+            const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+            pendingLogo = logoMatch ? logoMatch[1].trim() : '';
+
+            const groupMatch = line.match(/group-title="([^"]*)"/i);
+            pendingGroup = (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : 'Umum';
+
+            const commaIdx = line.lastIndexOf(',');
+            pendingTitle = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : 'Tanpa Judul';
+          } else if (line.startsWith('#KODIPROP:')) {
+            const prop = line.substring(10).trim();
+            const eqIdx = prop.indexOf('=');
+            if (eqIdx > 0) {
+              const keyName = prop.substring(0, eqIdx).trim().toLowerCase();
+              const keyVal = prop.substring(eqIdx + 1).trim();
+
+              if (keyName === 'inputstream.adaptive.license_type') {
+                pendingLicenseType = keyVal.toLowerCase();
+              } else if (keyName === 'inputstream.adaptive.license_key') {
+                pendingLicenseKey = keyVal;
+              }
+            }
+          } else if (line.startsWith('#')) {
+            continue;
+          } else if (/^https?:\/\//i.test(line)) {
+            const normalizedUrl = normalizeVideoUrl(line);
+            const format = detectFormat(normalizedUrl);
+
+            let drm = null;
+            if (pendingLicenseKey && (pendingLicenseType.includes('clearkey') || pendingLicenseKey.includes(':') || pendingLicenseKey.startsWith('{'))) {
+              const clearKeys = parseClearKeyValue(pendingLicenseKey);
+              if (Object.keys(clearKeys).length > 0) {
+                drm = { type: 'clearkey', clearKeys };
+              } else if (/^https?:\/\//i.test(pendingLicenseKey)) {
+                drm = { type: 'widevine', licenseServer: pendingLicenseKey };
+              }
+            }
+
+            items.push({
+              id: `ch-${items.length}-${Math.random().toString(36).slice(2, 7)}`,
+              title: pendingTitle || `Stream ${items.length + 1}`,
+              url: normalizedUrl,
+              logo: pendingLogo || '',
+              group: pendingGroup || 'Umum',
+              format,
+              drm
+            });
+
+            pendingTitle = null;
+            pendingLogo = '';
+            pendingGroup = 'Umum';
+            pendingLicenseType = '';
+            pendingLicenseKey = '';
+          }
+        }
+
+        return items;
+      }
+
+      // ============================================================
+      // LOCALSTORAGE
+      // ============================================================
+      function loadSavedPlaylists() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function persistSavedPlaylists() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPlaylists));
+        } catch (err) {
+          console.warn('Gagal menyimpan localStorage:', err);
+        }
+      }
+
+      // ============================================================
+      // INISIALISASI SHAKA PLAYER
+      // ============================================================
+      function initShakaPlayer() {
+        try {
+          shaka.polyfill.installAll();
+          if (!shaka.Player.isBrowserSupported()) {
+            showError('Browser Anda tidak mendukung Shaka Player.');
+            return;
+          }
+
+          shakaPlayer = new shaka.Player();
+          shakaUI = new shaka.ui.Overlay(shakaPlayer, elVideoContainer, elVideo);
+
+          shakaUI.configure({
+            addSeekBar: true,
+            addBigPlayButton: true,
+            controlPanelElements: [
+              'play_pause',
+              'time_and_duration',
+              'spacer',
+              'mute',
+              'volume',
+              'captions',
+              'picture_in_picture',
+              'fullscreen',
+              'overflow_menu'
+            ],
+            overflowMenuButtons: [
+              'quality',
+              'language',
+              'captions',
+              'playback_rate',
+              'picture_in_picture',
+              'cast',
+              'airplay',
+              'loop',
+              'statistics'
+            ]
+          });
+
+          shakaPlayer.attach(elVideo).then(() => {
+            shakaPlayer.addEventListener('error', (event) => {
+              const err = event.detail;
+              const code = err && err.code ? ` (Kode ${err.code})` : '';
+              showError(`Gagal memutar stream${code}. Pastikan URL aktif dan mendukung CORS.`);
+            });
+            setStatus('Shaka Player siap digunakan.');
+          });
+
+          elVideo.addEventListener('playing', () => {
+            if (currentPlayingItem) setStatus(`Memutar: ${currentPlayingItem.title}`);
+          });
+          elVideo.addEventListener('waiting', () => setStatus('Buffering...'));
+          elVideo.addEventListener('pause', () => {
+            if (currentPlayingItem) setStatus('Dijeda');
+          });
+        } catch (err) {
+          showError('Gagal inisialisasi Shaka Player: ' + (err.message || err));
+        }
+      }
+
+      // ============================================================
+      // PEMUTARAN VIDEO
+      // ============================================================
+      async function playItem(item) {
+        if (!item || !item.url) return;
+        hideError();
+        currentPlayingItem = item;
+
+        elNowPlayingTitle.textContent = item.title;
+        elNowPlayingBadge.textContent = item.format || 'STREAM';
+        elNowPlayingBadge.classList.remove('hidden');
+
+        if (item.drm && item.drm.type === 'clearkey') {
+          elNowPlayingDrmBadge.classList.remove('hidden');
+        } else {
+          elNowPlayingDrmBadge.classList.add('hidden');
+        }
+
+        setStatus(`Menghubungkan ke ${item.title}...`);
+        renderPlaylistGrid();
+
+        try {
+          if (!shakaPlayer) throw new Error('Player belum siap.');
+
+          const drmConfig = { servers: {}, clearKeys: {} };
+          if (item.drm) {
+            if (item.drm.type === 'clearkey' && item.drm.clearKeys) {
+              drmConfig.clearKeys = item.drm.clearKeys;
+            } else if (item.drm.type === 'widevine' && item.drm.licenseServer) {
+              drmConfig.servers['com.widevine.alpha'] = item.drm.licenseServer;
+            }
+          }
+          shakaPlayer.configure({ drm: drmConfig });
+
+          await shakaPlayer.load(item.url);
+          await elVideo.play().catch(() => {
+            setStatus('Siap diputar — tekan Play.');
+          });
+        } catch (err) {
+          console.error('Shaka load gagal:', err);
+          if (item.format === 'MP4' || item.format === 'WEBM' || item.format === 'CLOUD') {
+            try {
+              elVideo.src = item.url;
+              await elVideo.play().catch(() => {});
+              setStatus(`Memutar langsung: ${item.title}`);
+              return;
+            } catch (nativeErr) {
+              console.error('Fallback native gagal:', nativeErr);
+            }
+          }
+          showError(`Tidak dapat memutar "${item.title}". Periksa CORS, DRM, atau akses file cloud.`);
+        }
+      }
+
+      // ============================================================
+      // MUAT & REFRESH PLAYLIST
+      // ============================================================
+      async function loadPlaylistObject(pl) {
+        if (!pl) return false;
+        hideError();
+        setStatus(`Memuat "${pl.name}"...`);
+
+        if (pl.type === 'raw' && pl.rawText) {
+          const parsed = parseM3U(pl.rawText);
+          if (parsed.length === 0) {
+            showError('Tidak ditemukan URL video valid pada teks M3U tersebut.');
+            return false;
+          }
+          applyLoadedItems(pl, parsed);
+          return true;
+        }
+
+        const normalizedUrl = normalizeVideoUrl(pl.url);
+        const lower = normalizedUrl.split('?')[0].toLowerCase();
+
+        if (lower.endsWith('.mpd') || lower.endsWith('.mp4') || lower.endsWith('.webm') || /dropbox\.com|drive\.google\.com/i.test(normalizedUrl)) {
+          const singleItem = [{
+            id: `single-${Date.now()}`,
+            title: pl.name || 'Video Langsung',
+            url: normalizedUrl,
+            logo: '',
+            group: 'Langsung',
+            format: detectFormat(normalizedUrl),
+            drm: null
+          }];
+          applyLoadedItems(pl, singleItem);
+          playItem(singleItem[0]);
+          return true;
+        }
+
+        try {
+          const res = await fetch(normalizedUrl, { mode: 'cors', cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          let parsed = parseM3U(text);
+
+          if (parsed.length === 0 && (text.includes('#EXT-X-STREAM-INF') || text.includes('#EXT-X-TARGETDURATION') || lower.endsWith('.m3u8'))) {
+            parsed = [{
+              id: `hls-${Date.now()}`,
+              title: pl.name || 'HLS Stream',
+              url: normalizedUrl,
+              logo: '',
+              group: 'HLS',
+              format: 'HLS',
+              drm: null
+            }];
+          }
+
+          if (parsed.length === 0) {
+            throw new Error('Tidak ditemukan channel/video valid dalam playlist.');
+          }
+
+          applyLoadedItems(pl, parsed);
+          return true;
+        } catch (err) {
+          showError(`Gagal memuat URL: ${err.message}. Pastikan CORS diizinkan atau gunakan tab "Tempel Teks M3U".`);
+          return false;
+        }
+      }
+
+      function applyLoadedItems(pl, items) {
+        currentItems = items;
+        activePlaylistId = pl.id;
+        elActivePlaylistLabel.textContent = pl.name;
+        elSearchInput.value = '';
+        populateGroupFilter();
+        renderPlaylistGrid();
+        renderPlaylistSelector();
+        setStatus(`Berhasil memuat ${items.length} item dari "${pl.name}".`);
+        showToast(`${items.length} item dimuat`);
+      }
+
+      async function refreshActivePlaylist() {
+        elRefreshIcon.classList.add('rotate-180');
+        setTimeout(() => elRefreshIcon.classList.remove('rotate-180'), 500);
+
+        if (activePlaylistId === DEFAULT_PLAYLIST_ID) {
+          switchToDefaultPlaylist();
+          showToast('Playlist bawaan diperbarui');
+          return;
+        }
+
+        const activePl = savedPlaylists.find((p) => p.id === activePlaylistId);
+        if (!activePl) {
+          switchToDefaultPlaylist();
+          showToast('Kembali ke playlist bawaan');
+          return;
+        }
+
+        const ok = await loadPlaylistObject(activePl);
+        if (ok) {
+          showToast(`"${activePl.name}" di-refresh`);
+        }
+      }
+
+      // ============================================================
+      // RENDER SELECTOR, FILTER & GRID 2 KOLOM
+      // ============================================================
+      function renderPlaylistSelector() {
+        elPlaylistSelector.innerHTML = '';
+
+        const defOpt = document.createElement('option');
+        defOpt.value = DEFAULT_PLAYLIST_ID;
+        defOpt.textContent = 'Playlist Bawaan';
+        elPlaylistSelector.appendChild(defOpt);
+
+        savedPlaylists.forEach((pl) => {
+          const opt = document.createElement('option');
+          opt.value = pl.id;
+          opt.textContent = pl.name;
+          elPlaylistSelector.appendChild(opt);
+        });
+
+        elPlaylistSelector.value = activePlaylistId;
+      }
+
+      function populateGroupFilter() {
+        const groups = Array.from(new Set(currentItems.map((it) => it.group || 'Umum'))).sort();
+        elGroupFilter.innerHTML = '<option value="ALL">Semua Grup</option>';
+        groups.forEach((g) => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          elGroupFilter.appendChild(opt);
+        });
+      }
+
+      function renderPlaylistGrid() {
+        const query = elSearchInput.value.trim().toLowerCase();
+        const selectedGroup = elGroupFilter.value;
+
+        const filtered = currentItems.filter((item) => {
+          const matchGroup = selectedGroup === 'ALL' || (item.group || 'Umum') === selectedGroup;
+          const matchQuery = !query ||
+            item.title.toLowerCase().includes(query) ||
+            (item.group || '').toLowerCase().includes(query);
+          return matchGroup && matchQuery;
+        });
+
+        elPlaylistSummary.textContent = `Menampilkan ${filtered.length} dari ${currentItems.length} item`;
+        elPlaylistGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          elEmptyState.classList.remove('hidden');
+          return;
+        }
+        elEmptyState.classList.add('hidden');
+
+        const fragment = document.createDocumentFragment();
+
+        filtered.forEach((item) => {
+          const isActive = currentPlayingItem && currentPlayingItem.id === item.id;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = [
+            'group text-left rounded-xl overflow-hidden border transition flex flex-col w-full',
+            isActive
+              ? 'bg-zinc-900 border-zinc-400 ring-1 ring-zinc-500/40'
+              : 'bg-surface border-borderDark hover:border-zinc-700 hover:bg-surfaceHover active:scale-[0.99]'
+          ].join(' ');
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'relative w-full aspect-video bg-zinc-950 overflow-hidden';
+
+          const img = document.createElement('img');
+          img.src = item.logo || FALLBACK_THUMB;
+          img.alt = item.title;
+          img.loading = 'lazy';
+          img.className = 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-300';
+          img.onerror = function () {
+            this.onerror = null;
+            this.src = FALLBACK_THUMB;
+          };
+          thumbWrap.appendChild(img);
+
+          const badgeWrap = document.createElement('div');
+          badgeWrap.className = 'absolute top-1.5 right-1.5 flex items-center gap-1';
+
+          if (item.drm && item.drm.type === 'clearkey') {
+            const drmBadge = document.createElement('span');
+            drmBadge.className = 'text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-200 border border-amber-800/80';
+            drmBadge.textContent = 'ClearKey';
+            badgeWrap.appendChild(drmBadge);
+          }
+
+          const fmtBadge = document.createElement('span');
+          fmtBadge.className = 'text-[9px] font-semibold px-1.5 py-0.5 rounded bg-black/80 text-zinc-200 border border-zinc-700/80';
+          fmtBadge.textContent = item.format || 'STREAM';
+          badgeWrap.appendChild(fmtBadge);
+          thumbWrap.appendChild(badgeWrap);
+
+          if (isActive) {
+            const eq = document.createElement('div');
+            eq.className = 'absolute top-1.5 left-1.5 flex items-end gap-0.5 bg-black/80 border border-zinc-600/80 px-1.5 py-1 rounded';
+            eq.innerHTML = `
+              <span class="eq-bar w-0.5 h-2.5 bg-zinc-100 rounded-full"></span>
+              <span class="eq-bar w-0.5 h-2.5 bg-zinc-100 rounded-full"></span>
+              <span class="eq-bar w-0.5 h-2.5 bg-zinc-100 rounded-full"></span>
+            `;
+            thumbWrap.appendChild(eq);
+          }
+
+          const info = document.createElement('div');
+          info.className = 'p-2 flex flex-col gap-0.5 flex-1 justify-between';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'text-xs font-medium leading-snug line-clamp-2 ' + (isActive ? 'text-white' : 'text-titleText');
+          titleEl.textContent = item.title;
+
+          const groupEl = document.createElement('div');
+          groupEl.className = 'text-[10px] text-zinc-500 truncate';
+          groupEl.textContent = item.group || 'Umum';
+
+          info.appendChild(titleEl);
+          info.appendChild(groupEl);
+
+          card.appendChild(thumbWrap);
+          card.appendChild(info);
+
+          card.addEventListener('click', () => playItem(item));
+          fragment.appendChild(card);
+        });
+
+        elPlaylistGrid.appendChild(fragment);
+      }
+
+      // ============================================================
+      // MODAL KELOLA / HAPUS PLAYLIST
+      // ============================================================
+      function renderManageList() {
+        elSavedPlaylistsList.innerHTML = '';
+
+        if (savedPlaylists.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'text-xs text-zinc-500 text-center py-6 bg-black/50 border border-zinc-800/80 rounded-xl';
+          empty.textContent = 'Belum ada playlist kustom tersimpan.';
+          elSavedPlaylistsList.appendChild(empty);
+          return;
+        }
+
+        savedPlaylists.forEach((pl) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-black border border-zinc-800 rounded-xl px-3 py-2';
+
+          const infoBtn = document.createElement('button');
+          infoBtn.type = 'button';
+          infoBtn.className = 'min-w-0 flex-1 text-left';
+          const subtitle = pl.type === 'raw' ? 'Teks M3U tersimpan' : (pl.url || '');
+          infoBtn.innerHTML = `
+            <div class="text-xs font-medium text-titleBright truncate">${pl.name}</div>
+            <div class="text-[10px] text-zinc-500 truncate mt-0.5">${subtitle}</div>
+          `;
+          infoBtn.addEventListener('click', async () => {
+            closeManageModal();
+            await loadPlaylistObject(pl);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Hapus playlist';
+          delBtn.className = 'p-1.5 rounded-lg bg-zinc-900 hover:bg-red-950/70 border border-zinc-800 hover:border-red-900 text-zinc-400 hover:text-red-300 transition shrink-0';
+          delBtn.innerHTML = `
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+            </svg>
+          `;
+          delBtn.addEventListener('click', () => {
+            savedPlaylists = savedPlaylists.filter((x) => x.id !== pl.id);
+            persistSavedPlaylists();
+            if (activePlaylistId === pl.id) switchToDefaultPlaylist();
+            renderPlaylistSelector();
+            renderManageList();
+            showToast(`"${pl.name}" dihapus`);
+          });
+
+          row.appendChild(infoBtn);
+          row.appendChild(delBtn);
+          elSavedPlaylistsList.appendChild(row);
+        });
+      }
+
+      function switchToDefaultPlaylist() {
+        activePlaylistId = DEFAULT_PLAYLIST_ID;
+        currentItems = [...DEFAULT_ITEMS];
+        elActivePlaylistLabel.textContent = 'Playlist Bawaan';
+        elSearchInput.value = '';
+        populateGroupFilter();
+        renderPlaylistGrid();
+        renderPlaylistSelector();
+        setStatus('Menampilkan Playlist Bawaan.');
+      }
+
+      function setAddMode(mode) {
+        addMode = mode;
+        if (mode === 'url') {
+          elTabModeUrl.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-200 text-black transition';
+          elTabModeText.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition';
+          elUrlInputGroup.classList.remove('hidden');
+          elTextInputGroup.classList.add('hidden');
+        } else {
+          elTabModeText.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-200 text-black transition';
+          elTabModeUrl.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition';
+          elTextInputGroup.classList.remove('hidden');
+          elUrlInputGroup.classList.add('hidden');
+        }
+      }
+
+      function openAddModal() {
+        elAddModal.classList.remove('hidden');
+        elAddModal.classList.add('flex');
+        setTimeout(() => (addMode === 'url' ? elM3uUrlInput.focus() : elM3uTextInput.focus()), 50);
+      }
+
+      function closeAddModal() {
+        elAddModal.classList.add('hidden');
+        elAddModal.classList.remove('flex');
+        elAddM3uForm.reset();
+        elBtnSubmitAddText.textContent = 'Muat & Simpan';
+      }
+
+      function openManageModal() {
+        renderManageList();
+        elManageModal.classList.remove('hidden');
+        elManageModal.classList.add('flex');
+      }
+
+      function closeManageModal() {
+        elManageModal.classList.add('hidden');
+        elManageModal.classList.remove('flex');
+      }
+
+      // ============================================================
+      // FULLSCREEN PORTRAIT & LANDSCAPE
+      // ============================================================
+      async function requestFullscreenOrientation(orientation) {
+        try {
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (elVideoContainer.requestFullscreen) {
+              await elVideoContainer.requestFullscreen();
+            } else if (elVideoContainer.webkitRequestFullscreen) {
+              await elVideoContainer.webkitRequestFullscreen();
+            } else if (elVideo.webkitEnterFullscreen) {
+              elVideo.webkitEnterFullscreen();
+            }
+          }
+
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock(orientation).catch(() => {});
+          }
+          showToast(`Fullscreen ${orientation === 'portrait' ? 'Portrait' : 'Landscape'}`);
+        } catch {
+          showToast('Layar penuh tidak didukung browser ini');
+        }
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch {}
+        }
       });
-    }
 
-    document.getElementById('openManageModalBtn').addEventListener('click', () => {
-      renderSavedPlaylistsModal();
-      manageModal.classList.add('open');
-    });
-    document.getElementById('closeManageModalBtn').addEventListener('click', () => manageModal.classList.remove('open'));
-    document.getElementById('closeManageFooterBtn').addEventListener('click', () => manageModal.classList.remove('open'));
+      // ============================================================
+      // EVENT LISTENERS
+      // ============================================================
+      document.getElementById('btnOpenAddModal').addEventListener('click', openAddModal);
+      document.getElementById('btnCloseAddModal').addEventListener('click', closeAddModal);
+      document.getElementById('btnCancelAdd').addEventListener('click', closeAddModal);
 
-    /* Inisialisasi */
-    (async function boot() {
-      loadSavedPlaylists();
-      await initShakaPlayer();
-      await rebuildAllPlaylists(true);
+      document.getElementById('btnOpenManageModal').addEventListener('click', openManageModal);
+      document.getElementById('btnCloseManageModal').addEventListener('click', closeManageModal);
+      document.getElementById('btnDoneManage').addEventListener('click', closeManageModal);
+      document.getElementById('btnCloseError').addEventListener('click', hideError);
+
+      // Event Tombol Refresh Playlist
+      document.getElementById('btnRefreshPlaylist').addEventListener('click', refreshActivePlaylist);
+
+      // Event Tombol Mode Layar
+      document.getElementById('btnScreenMode').addEventListener('click', cycleScreenMode);
+
+      elTabModeUrl.addEventListener('click', () => setAddMode('url'));
+      elTabModeText.addEventListener('click', () => setAddMode('text'));
+
+      elAddModal.addEventListener('click', (e) => { if (e.target === elAddModal) closeAddModal(); });
+      elManageModal.addEventListener('click', (e) => { if (e.target === elManageModal) closeManageModal(); });
+
+      elAddM3uForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let name = elM3uNameInput.value.trim();
+
+        if (addMode === 'text') {
+          const rawText = elM3uTextInput.value.trim();
+          if (!rawText) {
+            showToast('Tempel teks M3U terlebih dahulu');
+            return;
+          }
+          if (!name) name = `Teks M3U ${savedPlaylists.length + 1}`;
+          const pl = { id: `pl-${Date.now()}`, name, type: 'raw', rawText, addedAt: Date.now() };
+          const ok = await loadPlaylistObject(pl);
+          if (ok) {
+            savedPlaylists.unshift(pl);
+            persistSavedPlaylists();
+            renderPlaylistSelector();
+            closeAddModal();
+          }
+          return;
+        }
+
+        const url = elM3uUrlInput.value.trim();
+        if (!url) {
+          showToast('Masukkan URL M3U atau video');
+          return;
+        }
+        if (!name) {
+          try {
+            name = new URL(url).hostname.replace(/^www\./, '');
+          } catch {
+            name = `Playlist ${savedPlaylists.length + 1}`;
+          }
+        }
+
+        const pl = { id: `pl-${Date.now()}`, name, type: 'url', url, addedAt: Date.now() };
+        elBtnSubmitAddText.textContent = 'Memuat...';
+        const ok = await loadPlaylistObject(pl);
+
+        if (ok) {
+          if (!savedPlaylists.some((p) => p.type === 'url' && p.url === url)) {
+            savedPlaylists.unshift(pl);
+            persistSavedPlaylists();
+          }
+          renderPlaylistSelector();
+          closeAddModal();
+        } else {
+          elBtnSubmitAddText.textContent = 'Muat & Simpan';
+        }
+      });
+
+      document.getElementById('btnDeleteAllSaved').addEventListener('click', () => {
+        if (savedPlaylists.length === 0) return;
+        savedPlaylists = [];
+        persistSavedPlaylists();
+        switchToDefaultPlaylist();
+        renderManageList();
+        showToast('Semua playlist tersimpan dihapus');
+      });
+
+      document.getElementById('btnFsPortrait').addEventListener('click', () => requestFullscreenOrientation('portrait'));
+      document.getElementById('btnFsLandscape').addEventListener('click', () => requestFullscreenOrientation('landscape'));
+
+      document.querySelectorAll('.seek-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delta = parseInt(btn.getAttribute('data-seek'), 10);
+          if (isNaN(delta) || !elVideo || isNaN(elVideo.currentTime)) return;
+          const maxTime = isFinite(elVideo.duration) ? elVideo.duration : Infinity;
+          elVideo.currentTime = Math.max(0, Math.min(maxTime, elVideo.currentTime + delta));
+          showToast(`Lompat ${formatSeekLabel(delta)}`);
+        });
+      });
+
+      elSearchInput.addEventListener('input', renderPlaylistGrid);
+      elGroupFilter.addEventListener('change', renderPlaylistGrid);
+      elPlaylistSelector.addEventListener('change', async (e) => {
+        const val = e.target.value;
+        if (val === DEFAULT_PLAYLIST_ID) {
+          switchToDefaultPlaylist();
+        } else {
+          const pl = savedPlaylists.find((p) => p.id === val);
+          if (pl) await loadPlaylistObject(pl);
+        }
+      });
+
+      // ============================================================
+      // BOOTSTRAP
+      // ============================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        savedPlaylists = loadSavedPlaylists();
+        renderPlaylistSelector();
+        populateGroupFilter();
+        renderPlaylistGrid();
+        initShakaPlayer();
+      });
     })();
   </script>
 </body>
