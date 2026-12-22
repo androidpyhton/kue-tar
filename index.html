@@ -22,7 +22,6 @@
       --text-primary: #e4e4e7;
       --text-muted: #a1a1aa;
       --accent: #3b82f6;
-      --danger: #ef4444;
     }
 
     * {
@@ -123,7 +122,7 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Area Utama (Tidak ikut scroll seluruhnya) */
+    /* Area Utama */
     .main-content {
       flex: 1 1 auto;
       min-height: 0;
@@ -191,29 +190,61 @@
       transform: scale(1);
     }
 
-    /* Menghilangkan background hitam menempel saat seekbar/kontrol tertutup */
-    .shaka-controls-container:not([shown="true"]),
-    .shaka-controls-container:not([shown="true"]) .shaka-bottom-controls,
-    .shaka-controls-container:not([shown="true"]) .shaka-controls-button-panel,
-    .shaka-controls-container:not([shown="true"]) .shaka-scrim {
-      background: transparent !important;
-      background-color: transparent !important;
-      box-shadow: none !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
+    /* Tata letak kontrol & seekbar bawaan Shaka agar tidak tumpang tindih */
+    .shaka-video-container .shaka-controls-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: transparent;
+      transition: opacity 0.2s ease;
     }
 
-    .shaka-controls-container[shown="true"] .shaka-scrim {
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0) 55%) !important;
+    .shaka-video-container .shaka-controls-container[shown="true"] {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0) 50%);
+      opacity: 1;
     }
 
-    /* Panel Pengaturan Overflow Shaka Standar (Putih & Teks Hitam) */
+    .shaka-video-container .shaka-controls-container:not([shown="true"]) {
+      background: transparent;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .shaka-video-container .shaka-bottom-controls {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0 8px 4px;
+      gap: 2px;
+      background: transparent;
+    }
+
+    .shaka-video-container .shaka-seek-bar-container {
+      position: relative;
+      width: 100%;
+      height: 18px;
+      margin: 0;
+      order: 1;
+    }
+
+    .shaka-video-container .shaka-controls-button-panel {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 34px;
+      order: 2;
+      background: transparent;
+    }
+
+    /* Menu Pengaturan Overflow Shaka Standar (Putih & Teks Hitam) */
     .shaka-overflow-menu,
     .shaka-settings-menu {
-      background-color: #ffffff !important;
-      color: #111827 !important;
-      border: 1px solid #d1d5db !important;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35) !important;
+      background-color: #ffffff;
+      color: #111827;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
     }
 
     .shaka-overflow-menu button,
@@ -222,13 +253,12 @@
     .shaka-settings-menu span,
     .shaka-overflow-menu label,
     .shaka-settings-menu label {
-      color: #111827 !important;
-      background-color: transparent !important;
+      color: #111827;
     }
 
     .shaka-overflow-menu button:hover,
     .shaka-settings-menu button:hover {
-      background-color: #f3f4f6 !important;
+      background-color: #f3f4f6;
     }
 
     /* Badge Orientasi / Info Singkat */
@@ -319,15 +349,7 @@
       border-color: #52525b;
     }
 
-    .seek-btn.rew:active {
-      background-color: #1e293b;
-    }
-
-    .seek-btn.fwd:active {
-      background-color: #172554;
-    }
-
-    /* Baris Mode Layar (Normal, Zoom, Fit, Pas Layar) */
+    /* Mode Layar Pemutar: Normal, Zoom, Fit, Pas Layar */
     .screen-mode-bar {
       margin-top: 6px;
       display: flex;
@@ -705,7 +727,7 @@
       <!-- Player & Kontrol -->
       <section class="player-wrapper">
         <div class="video-container" id="videoContainer" data-shaka-player-container>
-          <video id="videoPlayer" class="screen-mode-normal" data-shaka-player playsinline></video>
+          <video id="videoPlayer" class="screen-mode-normal" data-shaka-player playsinline crossorigin="anonymous"></video>
           <div class="player-toast" id="playerToast"></div>
         </div>
 
@@ -813,7 +835,7 @@
   <script>
     lucide.createIcons();
 
-    const STORAGE_KEY = 'shaka_m3u_playlists_v3';
+    const STORAGE_KEY = 'shaka_m3u_playlists_v4';
 
     const DEFAULT_M3U_TEXT = `#EXTM3U
 #EXTINF:-1 group-title="Sample Stream" tvg-logo="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",Big Buck Bunny (MP4)
@@ -855,7 +877,6 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
       statusText.textContent = msg;
     }
 
-    /* Ekstrak Google Drive File ID jika ada */
     function extractGoogleDriveId(url) {
       if (!url) return null;
       const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
@@ -865,10 +886,13 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
       return null;
     }
 
-    /* Normalisasi URL Dropbox & Google Drive tanpa merusak parameter seperti confirm=t */
     function normalizeMediaUrl(rawUrl) {
       let url = (rawUrl || '').trim();
       if (!url) return '';
+
+      if (url.includes('drive.usercontent.google.com/download')) {
+        return url;
+      }
 
       if (url.includes('dropbox.com')) {
         if (url.includes('dl=0')) {
@@ -879,32 +903,15 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
         return url;
       }
 
-      if (url.includes('drive.google.com') || url.includes('drive.usercontent.google.com')) {
+      if (url.includes('drive.google.com')) {
         const id = extractGoogleDriveId(url);
         if (id) {
-          if (url.includes('drive.usercontent.google.com/download')) {
-            return url;
-          }
           const hasConfirm = url.includes('confirm=t');
           return `https://drive.usercontent.google.com/download?id=${id}&export=download${hasConfirm ? '&confirm=t' : ''}`;
         }
       }
 
       return url;
-    }
-
-    /* Daftar kandidat fallback URL khusus Google Drive bila link pertama gagal */
-    function buildDriveFallbackUrls(rawUrl) {
-      const id = extractGoogleDriveId(rawUrl);
-      if (!id) return [normalizeMediaUrl(rawUrl)];
-      const normalized = normalizeMediaUrl(rawUrl);
-      const candidates = [
-        normalized,
-        `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
-        `https://drive.google.com/uc?export=download&id=${id}&confirm=t`,
-        `https://drive.google.com/uc?id=${id}&export=download`
-      ];
-      return [...new Set(candidates.filter(Boolean))];
     }
 
     function detectFormat(url) {
@@ -944,7 +951,6 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
       return null;
     }
 
-    /* Parser M3U mendukung #EXTINF, #KODIPROP ClearKey, Dropbox, dan Google Drive */
     function parseM3UContent(m3uText, playlistId, playlistName) {
       const lines = (m3uText || '').split(/\r?\n/);
       const items = [];
@@ -1192,7 +1198,7 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
       await shakaPlayer.attach(videoEl);
 
       shakaUi = new shaka.ui.Overlay(shakaPlayer, videoContainer, videoEl);
-      const uiConfig = {
+      shakaUi.configure({
         controlPanelElements: [
           'play_pause',
           'time_and_duration',
@@ -1214,15 +1220,13 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
           'statistics'
         ],
         addSeekBar: true
-      };
-      shakaUi.configure(uiConfig);
+      });
 
       shakaPlayer.addEventListener('error', (event) => {
         const detail = event.detail || {};
         setStatus(`Error Shaka (${detail.code || 'ERR'})`);
       });
 
-      /* Auto-orientasi saat masuk fullscreen berdasarkan dimensi video */
       document.addEventListener('fullscreenchange', handleFullscreenOrientation);
       document.addEventListener('webkitfullscreenchange', handleFullscreenOrientation);
     }
@@ -1268,29 +1272,31 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
       shakaPlayer.configure(drmConfig);
 
       const isDrive = item.rawUrl.includes('drive.google.com') || item.rawUrl.includes('drive.usercontent.google.com');
-      const candidates = isDrive ? buildDriveFallbackUrls(item.rawUrl) : [item.url];
 
-      let lastError = null;
-      for (let i = 0; i < candidates.length; i++) {
-        const candidateUrl = candidates[i];
+      try {
+        setStatus(`Memutar: ${item.name}`);
+        await shakaPlayer.load(item.url);
         try {
-          setStatus(isDrive && i > 0 ? `Mencoba link Drive alternatif (${i + 1})...` : `Memutar: ${item.name}`);
-          await shakaPlayer.load(candidateUrl);
+          await videoEl.play();
+        } catch (_) {}
+        setStatus(`Memutar: ${item.name}`);
+      } catch (err) {
+        if (isDrive) {
+          /* Fallback ke elemen <video> langsung jika Shaka menolak manifest/stream Drive */
           try {
+            await shakaPlayer.unload();
+            videoEl.removeAttribute('crossorigin');
+            videoEl.src = item.rawUrl;
             await videoEl.play();
-          } catch (_) {}
-          setStatus(`Memutar: ${item.name}`);
-          return;
-        } catch (err) {
-          lastError = err;
+            setStatus(`Memutar (Direct Video): ${item.name}`);
+            return;
+          } catch (_) {
+            setStatus('Google Drive diblokir CORS/kebijakan browser (berfungsi di ExoPlayer Android)');
+            showToast('Drive diblokir browser (CORS)');
+            return;
+          }
         }
-      }
-
-      if (isDrive) {
-        setStatus('Google Drive gagal diputar (cek izin akses file / CORS / konfirmasi unduhan)');
-        showToast('Link Drive diblokir / perlu izin publik');
-      } else {
-        setStatus(`Gagal memuat stream (${lastError?.code || 'Error'})`);
+        setStatus(`Gagal memuat stream (${err?.code || 'Error'})`);
       }
     }
 
