@@ -190,7 +190,7 @@
       transform: scale(1);
     }
 
-    /* Jaga agar kontrol & seekbar bawaan Shaka tetap pada proporsi aslinya */
+    /* Jaga latar bersih saat kontrol tersembunyi tanpa mengubah proporsi seekbar */
     .shaka-video-container .shaka-controls-container:not([shown="true"]) {
       background: transparent;
       box-shadow: none;
@@ -198,6 +198,18 @@
 
     .shaka-video-container .shaka-controls-container:not([shown="true"]) .shaka-scrim {
       background: transparent;
+    }
+
+    /* Jarak aman antar tombol & teks durasi pada control panel Shaka */
+    .shaka-video-container .shaka-controls-button-panel > * {
+      margin-left: 2px;
+      margin-right: 2px;
+    }
+
+    .shaka-video-container .shaka-current-time {
+      white-space: nowrap;
+      font-size: 11px;
+      padding: 0 4px;
     }
 
     /* Menu Pengaturan Overflow Shaka Standar (Putih & Teks Hitam) */
@@ -797,7 +809,7 @@
   <script>
     lucide.createIcons();
 
-    const STORAGE_KEY = 'shaka_m3u_playlists_v5';
+    const STORAGE_KEY = 'shaka_m3u_playlists_v6';
 
     const DEFAULT_M3U_TEXT = `#EXTM3U
 #EXTINF:-1 group-title="Sample Stream" tvg-logo="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",Big Buck Bunny (MP4)
@@ -1165,8 +1177,6 @@ https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd`;
           'play_pause',
           'time_and_duration',
           'spacer',
-          'captions',
-          'picture_in_picture',
           'fullscreen',
           'overflow_menu'
         ],
