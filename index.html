@@ -627,6 +627,8 @@
       // ============================================================
       // KONSTANTA & DATA BAWAAN
       // ============================================================
+// Ganti dengan URL Cloudflare Worker Anda (tanpa garis miring di akhir)
+const PROXY_BASE_URL = 'https://m3u-proxy.spesialwar007.workers.dev';
       const STORAGE_KEY = 'shaka_m3u_player_saved_v4';
       const DEFAULT_PLAYLIST_ID = '__default__';
       const FALLBACK_THUMB = 'https://placehold.co/640x360/111111/71717a?text=Tanpa+Preview';
@@ -817,6 +819,15 @@
         return 'STREAM';
       }
 
+function wrapWithProxy(url, opts = {}) {
+  if (!PROXY_BASE_URL) return url;
+  const params = new URLSearchParams({ url });
+  if (opts.origin) params.set('origin', opts.origin);
+  if (opts.referer) params.set('referer', opts.referer);
+  if (opts.ua) params.set('ua', opts.ua);
+  return `${PROXY_BASE_URL}/?${params.toString()}`;
+}
+
       function base64UrlToHex(b64u) {
         try {
           const pad = '='.repeat((4 - (b64u.length % 4)) % 4);
@@ -874,78 +885,98 @@
         return clearKeys;
       }
 
-      function parseM3U(text) {
-        const lines = (text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-        const items = [];
+function parseM3U(text) {
+  const lines = (text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const items = [];
 
-        let pendingTitle = null;
-        let pendingLogo = '';
-        let pendingGroup = 'Umum';
-        let pendingLicenseType = '';
-        let pendingLicenseKey = '';
+  let pendingTitle = null;
+  let pendingLogo = '';
+  let pendingGroup = 'Umum';
+  let pendingLicenseType = '';
+  let pendingLicenseKey = '';
+  let pendingVlcOpts = {}; // Tampung #EXTVLCOPT
 
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i].trim();
-          if (!line) continue;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
 
-          if (line.startsWith('#EXTINF:')) {
-            const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-            pendingLogo = logoMatch ? logoMatch[1].trim() : '';
+    if (line.startsWith('#EXTINF:')) {
+      const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+      pendingLogo = logoMatch ? logoMatch[1].trim() : '';
 
-            const groupMatch = line.match(/group-title="([^"]*)"/i);
-            pendingGroup = (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : 'Umum';
+      const groupMatch = line.match(/group-title="([^"]*)"/i);
+      pendingGroup = (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : 'Umum';
 
-            const commaIdx = line.lastIndexOf(',');
-            pendingTitle = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : 'Tanpa Judul';
-          } else if (line.startsWith('#KODIPROP:')) {
-            const prop = line.substring(10).trim();
-            const eqIdx = prop.indexOf('=');
-            if (eqIdx > 0) {
-              const keyName = prop.substring(0, eqIdx).trim().toLowerCase();
-              const keyVal = prop.substring(eqIdx + 1).trim();
+      const commaIdx = line.lastIndexOf(',');
+      pendingTitle = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : 'Tanpa Judul';
+    } else if (line.startsWith('#KODIPROP:')) {
+      const prop = line.substring(10).trim();
+      const eqIdx = prop.indexOf('=');
+      if (eqIdx > 0) {
+        const keyName = prop.substring(0, eqIdx).trim().toLowerCase();
+        const keyVal = prop.substring(eqIdx + 1).trim();
 
-              if (keyName === 'inputstream.adaptive.license_type') {
-                pendingLicenseType = keyVal.toLowerCase();
-              } else if (keyName === 'inputstream.adaptive.license_key') {
-                pendingLicenseKey = keyVal;
-              }
-            }
-          } else if (line.startsWith('#')) {
-            continue;
-          } else if (/^https?:\/\//i.test(line)) {
-            const normalizedUrl = normalizeVideoUrl(line);
-            const format = detectFormat(normalizedUrl);
-
-            let drm = null;
-            if (pendingLicenseKey && (pendingLicenseType.includes('clearkey') || pendingLicenseKey.includes(':') || pendingLicenseKey.startsWith('{'))) {
-              const clearKeys = parseClearKeyValue(pendingLicenseKey);
-              if (Object.keys(clearKeys).length > 0) {
-                drm = { type: 'clearkey', clearKeys };
-              } else if (/^https?:\/\//i.test(pendingLicenseKey)) {
-                drm = { type: 'widevine', licenseServer: pendingLicenseKey };
-              }
-            }
-
-            items.push({
-              id: `ch-${items.length}-${Math.random().toString(36).slice(2, 7)}`,
-              title: pendingTitle || `Stream ${items.length + 1}`,
-              url: normalizedUrl,
-              logo: pendingLogo || '',
-              group: pendingGroup || 'Umum',
-              format,
-              drm
-            });
-
-            pendingTitle = null;
-            pendingLogo = '';
-            pendingGroup = 'Umum';
-            pendingLicenseType = '';
-            pendingLicenseKey = '';
-          }
+        if (keyName === 'inputstream.adaptive.license_type') {
+          pendingLicenseType = keyVal.toLowerCase();
+        } else if (keyName === 'inputstream.adaptive.license_key') {
+          pendingLicenseKey = keyVal;
         }
-
-        return items;
       }
+    } else if (line.startsWith('#EXTVLCOPT:')) {
+      const opt = line.substring(11).trim();
+      const eqIdx = opt.indexOf('=');
+      if (eqIdx > 0) {
+        const optKey = opt.substring(0, eqIdx).trim().toLowerCase();
+        const optVal = opt.substring(eqIdx + 1).trim();
+        if (optKey === 'http-origin') pendingVlcOpts.origin = optVal;
+        else if (optKey === 'http-referrer' || optKey === 'http-referer') pendingVlcOpts.referer = optVal;
+        else if (optKey === 'http-user-agent') pendingVlcOpts.ua = optVal;
+      }
+    } else if (line.startsWith('#')) {
+      continue;
+    } else if (/^https?:\/\//i.test(line)) {
+      let normalizedUrl = normalizeVideoUrl(line);
+      const format = detectFormat(normalizedUrl);
+      const hasVlcOpts = Object.keys(pendingVlcOpts).length > 0;
+      const isHttpOnHttps = location.protocol === 'https:' && normalizedUrl.startsWith('http://');
+
+      // Bungkus dengan Cloudflare Worker proxy jika ada #EXTVLCOPT atau mixed-content HTTP
+      if (hasVlcOpts || isHttpOnHttps) {
+        normalizedUrl = wrapWithProxy(normalizedUrl, pendingVlcOpts);
+      }
+
+      let drm = null;
+      if (pendingLicenseKey && (pendingLicenseType.includes('clearkey') || pendingLicenseKey.includes(':') || pendingLicenseKey.startsWith('{'))) {
+        const clearKeys = parseClearKeyValue(pendingLicenseKey);
+        if (Object.keys(clearKeys).length > 0) {
+          drm = { type: 'clearkey', clearKeys };
+        } else if (/^https?:\/\//i.test(pendingLicenseKey)) {
+          drm = { type: 'widevine', licenseServer: pendingLicenseKey };
+        }
+      }
+
+      items.push({
+        id: `ch-${items.length}-${Math.random().toString(36).slice(2, 7)}`,
+        title: pendingTitle || `Stream ${items.length + 1}`,
+        url: normalizedUrl,
+        logo: pendingLogo || '',
+        group: pendingGroup || 'Umum',
+        format,
+        drm
+      });
+
+      // Reset untuk item berikutnya
+      pendingTitle = null;
+      pendingLogo = '';
+      pendingGroup = 'Umum';
+      pendingLicenseType = '';
+      pendingLicenseKey = '';
+      pendingVlcOpts = {};
+    }
+  }
+
+  return items;
+}
 
       // ============================================================
       // LOCALSTORAGE
