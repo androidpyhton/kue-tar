@@ -955,15 +955,16 @@ function parseM3U(text) {
         }
       }
 
-      items.push({
-        id: `ch-${items.length}-${Math.random().toString(36).slice(2, 7)}`,
-        title: pendingTitle || `Stream ${items.length + 1}`,
-        url: normalizedUrl,
-        logo: pendingLogo || '',
-        group: pendingGroup || 'Umum',
-        format,
-        drm
-      });
+items.push({
+  id: `ch-${items.length}-${Math.random().toString(36).slice(2, 7)}`,
+  title: pendingTitle || `Stream ${items.length + 1}`,
+  url: normalizedUrl, // URL asli (.mpd / .m3u8) tetap utuh!
+  logo: pendingLogo || '',
+  group: pendingGroup || 'Umum',
+  format,
+  drm,
+  vlcOpts: { ...pendingVlcOpts } // Simpan origin, referer, ua di sini
+});
 
       // Reset untuk item berikutnya
       pendingTitle = null;
@@ -1129,6 +1130,36 @@ function parseM3U(text) {
             }
           }
           shakaPlayer.configure({ drm: drmConfig });
+
+// Hapus filter lama agar tidak menumpuk
+const netEngine = shakaPlayer.getNetworkingEngine();
+netEngine.clearAllRequestFilters();
+
+// Jika item punya #EXTVLCOPT (referer/origin/ua) atau HTTP di HTTPS
+const opts = item.vlcOpts || {};
+const needsProxy =
+  Object.keys(opts).length > 0 ||
+  (location.protocol === 'https:' && item.url.startsWith('http://'));
+
+if (needsProxy && PROXY_BASE_URL) {
+  netEngine.registerRequestFilter((type, request) => {
+    // Hanya bungkus request manifest (.mpd/.m3u8) dan segmen (.m4s/.ts)
+    if (
+      type === shaka.net.NetworkingEngine.RequestType.MANIFEST ||
+      type === shaka.net.NetworkingEngine.RequestType.SEGMENT
+    ) {
+      const originalUri = request.uris[0];
+      // Cegah double-wrapping jika URL sudah lewat proxy
+      if (originalUri && !originalUri.startsWith(PROXY_BASE_URL)) {
+        request.uris[0] = wrapWithProxy(originalUri, opts);
+      }
+    }
+  });
+}
+
+// Beri petunjuk mimeType eksplisit jika format adalah DASH
+const mimeType = item.format === 'DASH' ? 'application/dash+xml' : undefined;
+await shakaPlayer.load(item.url, null, mimeType);
 
           await shakaPlayer.load(item.url);
           await elVideo.play().catch(() => {
