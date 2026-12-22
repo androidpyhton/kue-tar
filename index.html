@@ -200,12 +200,21 @@
       background: transparent !important;
     }
 
-    /* Paksa sembunyi saat user tap untuk hide */
-    .shaka-video-container.force-hide-controls .shaka-controls-container,
-    .shaka-video-container.force-hide-controls .shaka-bottom-controls {
-      opacity: 0 !important;
-      pointer-events: none !important;
-    }
+/* Paksa sembunyi saat user tap untuk hide (mengalahkan atribut shown="true" Shaka) */
+.shaka-video-container.force-hide-controls .shaka-controls-container,
+.shaka-video-container.force-hide-controls .shaka-controls-container[shown="true"],
+.shaka-video-container.force-hide-controls .shaka-bottom-controls,
+.shaka-video-container.force-hide-controls .shaka-controls-container[shown="true"] .shaka-bottom-controls {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.2s ease, visibility 0.2s ease !important;
+}
+
+/* Pastikan menu Language & Captions tetap rapi jika muncul di overflow menu */
+.shaka-overflow-menu {
+  z-index: 40 !important;
+}
 
     /* ============================================================ */
     /* MODE LANDSCAPE 2 KOLOM BERDAMPINGAN                          */
@@ -963,93 +972,97 @@
       // ============================================================
       // INISIALISASI SHAKA PLAYER (DENGAN LANGUAGE & CC DI TITIK TIGA)
       // ============================================================
-      function initShakaPlayer() {
-        try {
-          shaka.polyfill.installAll();
-          if (!shaka.Player.isBrowserSupported()) {
-            showError('Browser Anda tidak mendukung Shaka Player.');
-            return;
-          }
+     function initShakaPlayer() {
+  try {
+    shaka.polyfill.installAll();
+    if (!shaka.Player.isBrowserSupported()) {
+      showError('Browser Anda tidak mendukung Shaka Player.');
+      return;
+    }
 
-          shakaPlayer = new shaka.Player();
-          shakaUI = new shaka.ui.Overlay(shakaPlayer, elVideoContainer, elVideo);
+    shakaPlayer = new shaka.Player();
+    shakaUI = new shaka.ui.Overlay(shakaPlayer, elVideoContainer, elVideo);
 
-          shakaUI.configure({
-            addSeekBar: true,
-            addBigPlayButton: true,
-            controlPanelElements: [
-              'play_pause',
-              'time_and_duration',
-              'spacer',
-              'mute',
-              'volume',
-              'picture_in_picture',
-              'fullscreen',
-              'overflow_menu'
-            ],
-            // Pengaturan Language & CC di dalam tombol titik tiga (overflow_menu)
-            overflowMenuButtons: [
-              'quality',
-              'language',
-              'captions',
-              'playback_rate',
-              'picture_in_picture',
-              'cast',
-              'airplay',
-              'loop',
-              'statistics'
-            ]
-          });
+    shakaUI.configure({
+      addSeekBar: true,
+      addBigPlayButton: true,
+      // Pastikan menu kontrol & overflow menu terkonfigurasi eksplisit
+      controlPanelElements: [
+        'play_pause',
+        'time_and_duration',
+        'spacer',
+        'mute',
+        'volume',
+        'picture_in_picture',
+        'fullscreen',
+        'overflow_menu'
+      ],
+      overflowMenuButtons: [
+        'quality',
+        'language',
+        'captions',
+        'playback_rate',
+        'picture_in_picture',
+        'cast',
+        'airplay',
+        'loop',
+        'statistics'
+      ],
+      // Jangan sembunyikan otomatis jika user sedang membuka menu titik tiga
+      fadeDelay: 3
+    });
 
-          shakaPlayer.attach(elVideo).then(() => {
-            shakaPlayer.addEventListener('error', (event) => {
-              const err = event.detail;
-              const code = err && err.code ? ` (Kode ${err.code})` : '';
-              showError(`Gagal memutar stream${code}. Pastikan URL aktif dan mendukung CORS.`);
-            });
-            setStatus('Shaka Player siap digunakan.');
-          });
+    shakaPlayer.attach(elVideo).then(() => {
+      shakaPlayer.addEventListener('error', (event) => {
+        const err = event.detail;
+        const code = err && err.code ? ` (Kode ${err.code})` : '';
+        showError(`Gagal memutar stream${code}. Pastikan URL aktif dan mendukung CORS.`);
+      });
+      setStatus('Shaka Player siap digunakan.');
+    });
 
-          elVideo.addEventListener('playing', () => {
-            if (currentPlayingItem) setStatus(`Memutar: ${currentPlayingItem.title}`);
-          });
-          elVideo.addEventListener('waiting', () => setStatus('Buffering...'));
-          elVideo.addEventListener('pause', () => {
-            if (currentPlayingItem) setStatus('Dijeda');
-          });
+    elVideo.addEventListener('playing', () => {
+      if (currentPlayingItem) setStatus(`Memutar: ${currentPlayingItem.title}`);
+    });
+    elVideo.addEventListener('waiting', () => setStatus('Buffering...'));
+    elVideo.addEventListener('pause', () => {
+      if (currentPlayingItem) setStatus('Dijeda');
+    });
 
-          // Sentuh player untuk Show / Hide panel kontrol
-          elVideoContainer.addEventListener('click', (e) => {
-            const target = e.target;
-            // Abaikan klik pada tombol kontrol, seekbar, atau menu overflow Shaka
-            if (
-              target.closest('.shaka-bottom-controls') ||
-              target.closest('.shaka-overflow-menu') ||
-              target.closest('.shaka-settings-menu') ||
-              target.closest('.shaka-play-button') ||
-              target.closest('button')
-            ) {
-              return;
-            }
+    // ============================================================
+    // FIX: TAP / SENTUH PLAYER UNTUK SHOW / HIDE PANEL KONTROL
+    // ============================================================
+    elVideoContainer.addEventListener('click', (e) => {
+      const target = e.target;
 
-            const controls = elVideoContainer.querySelector('.shaka-controls-container');
-            if (!controls) return;
-
-            const isShown = controls.getAttribute('shown') === 'true' && !controlsManuallyHidden;
-            if (isShown) {
-              controlsManuallyHidden = true;
-              elVideoContainer.classList.add('force-hide-controls');
-              controls.setAttribute('shown', 'false');
-            } else {
-              controlsManuallyHidden = false;
-              elVideoContainer.classList.remove('force-hide-controls');
-              controls.setAttribute('shown', 'true');
-            }
-          });
-        } catch (err) {
-          showError('Gagal inisialisasi Shaka Player: ' + (err.message || err));
-        }
+      // Abaikan klik pada tombol kontrol, seekbar, atau menu overflow Shaka
+      if (
+        target.closest('.shaka-bottom-controls') ||
+        target.closest('.shaka-overflow-menu') ||
+        target.closest('.shaka-settings-menu') ||
+        target.closest('.shaka-play-button') ||
+        target.closest('button')
+      ) {
+        return;
       }
+
+      // Toggle class manual langsung (mengalahkan reset otomatis Shaka)
+      const isCurrentlyHidden = elVideoContainer.classList.contains('force-hide-controls');
+      const controls = elVideoContainer.querySelector('.shaka-controls-container');
+
+      if (isCurrentlyHidden) {
+        elVideoContainer.classList.remove('force-hide-controls');
+        if (controls) controls.setAttribute('shown', 'true');
+      } else {
+        elVideoContainer.classList.add('force-hide-controls');
+        if (controls) controls.setAttribute('shown', 'false');
+      }
+    }, true); // Gunakan capture phase agar tertangkap sebelum Shaka UI
+
+  } catch (err) {
+    showError('Gagal inisialisasi Shaka Player: ' + (err.message || err));
+  }
+}
 
       // ============================================================
       // PEMUTARAN VIDEO
