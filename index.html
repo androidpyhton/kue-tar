@@ -151,14 +151,17 @@
     .shaka-video-container video {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: fill;
       background-color: #000000;
       transition: object-fit 0.15s ease;
     }
 
     /* ============================================================ */
-    /* MODE LAYAR SHAKA PLAYER (NORMAL, ZOOM, FIT, FILL)            */
+    /* MODE LAYAR SHAKA PLAYER (FILL SEBAGAI DEFAULT)               */
     /* ============================================================ */
+    .shaka-video-container.mode-fill video {
+      object-fit: fill !important;
+    }
     .shaka-video-container.mode-normal video {
       object-fit: contain !important;
     }
@@ -168,12 +171,9 @@
     .shaka-video-container.mode-fit video {
       object-fit: scale-down !important;
     }
-    .shaka-video-container.mode-fill video {
-      object-fit: fill !important;
-    }
 
     /* ============================================================ */
-    /* HILANGKAN BACKGROUND HITAM SAAT SEEKBAR TUTUP                */
+    /* HILANGKAN BACKGROUND HITAM & KONTROL TOGGLE PANEL            */
     /* ============================================================ */
     .shaka-controls-container,
     .shaka-bottom-controls,
@@ -198,6 +198,13 @@
       opacity: 0 !important;
       pointer-events: none !important;
       background: transparent !important;
+    }
+
+    /* Paksa sembunyi saat user tap untuk hide */
+    .shaka-video-container.force-hide-controls .shaka-controls-container,
+    .shaka-video-container.force-hide-controls .shaka-bottom-controls {
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
 
     /* ============================================================ */
@@ -291,7 +298,7 @@
           </svg>
         </button>
 
-        <!-- Refresh Playlist Aktif (Menggantikan Bersihkan Playlist) -->
+        <!-- Refresh Playlist Aktif -->
         <button
           id="btnRefreshPlaylist"
           type="button"
@@ -316,7 +323,8 @@
       <div class="player-pane no-scrollbar">
         <!-- 1. PEMUTAR VIDEO SHAKA PLAYER -->
         <section aria-label="Pemutar Video" class="shrink-0 flex flex-col gap-1.5">
-          <div id="videoContainer" class="shaka-video-container mode-normal border border-borderDark shadow-lg">
+          <!-- Default mode-fill -->
+          <div id="videoContainer" class="shaka-video-container mode-fill border border-borderDark shadow-lg">
             <video
               id="videoPlayer"
               playsinline
@@ -333,21 +341,21 @@
                 <span id="nowPlayingDrmBadge" class="hidden shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-200 border border-amber-800/70">ClearKey</span>
                 <h1 id="nowPlayingTitle" class="text-xs sm:text-sm font-medium text-titleBright truncate">Pilih video atau tambahkan M3U</h1>
               </div>
-              <p id="statusMessage" class="text-[10px] text-zinc-400 truncate mt-0.5">Mendukung DASH (.mpd), HLS (.m3u8), MP4, ClearKey DRM, Dropbox &amp; Google Drive.</p>
+              <p id="statusMessage" class="text-[10px] text-zinc-400 truncate mt-0.5">1x sentuh daftar untuk preview, 2x sentuh untuk memutar.</p>
             </div>
 
             <div class="flex items-center gap-1 shrink-0">
-              <!-- Tombol Mode Layar: Normal -> Zoom -> Fit -> Fill -->
+              <!-- Tombol Mode Layar: Fill (Default) -> Normal -> Zoom -> Fit -->
               <button
                 id="btnScreenMode"
                 type="button"
-                title="Ganti Mode Layar (Normal / Zoom / Fit / Fill)"
+                title="Ganti Mode Layar (Fill / Normal / Zoom / Fit)"
                 class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-[10px] font-medium text-titleBright flex items-center gap-1 transition"
               >
                 <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
                 </svg>
-                <span id="screenModeLabel">Normal</span>
+                <span id="screenModeLabel">Fill</span>
               </button>
 
               <button
@@ -428,14 +436,12 @@
       <div class="playlist-pane">
         <!-- 3. BARIS FILTER SEJAJAR 1 BARIS: PLAYLIST (KIRI) | GRUP (TENGAH) | PENCARIAN (KANAN) -->
         <section aria-label="Filter Playlist" class="shrink-0 flex flex-nowrap items-center gap-1.5">
-          <!-- Paling Kiri: Opsi Playlist -->
           <select
             id="playlistSelector"
             aria-label="Pilih Playlist Tersimpan"
             class="flex-1 min-w-0 h-8 bg-surface border border-borderDark rounded-lg px-2 text-[11px] text-titleText focus:outline-none focus:border-zinc-500 truncate"
           ></select>
 
-          <!-- Tengah: Opsi Grup -->
           <select
             id="groupFilter"
             aria-label="Filter Grup"
@@ -444,7 +450,6 @@
             <option value="ALL">Semua Grup</option>
           </select>
 
-          <!-- Paling Kanan: Input Pencarian -->
           <div class="relative min-w-0" style="flex: 1.2;">
             <svg class="w-3 h-3 text-zinc-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"/>
@@ -501,7 +506,6 @@
         </button>
       </div>
 
-      <!-- Tab Mode -->
       <div class="px-4 pt-3 flex gap-1.5">
         <button id="tabModeUrl" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-200 text-black transition">URL M3U</button>
         <button id="tabModeText" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white transition">Tempel Teks M3U</button>
@@ -618,11 +622,12 @@
       const DEFAULT_PLAYLIST_ID = '__default__';
       const FALLBACK_THUMB = 'https://placehold.co/640x360/111111/71717a?text=Tanpa+Preview';
 
+      // Fill dijadikan pilihan utama (indeks 0)
       const SCREEN_MODES = [
+        { id: 'fill', label: 'Fill', className: 'mode-fill', desc: 'Fill (Paskan Layar)' },
         { id: 'normal', label: 'Normal', className: 'mode-normal', desc: 'Normal (Contain)' },
         { id: 'zoom', label: 'Zoom', className: 'mode-zoom', desc: 'Zoom (Cover)' },
-        { id: 'fit', label: 'Fit', className: 'mode-fit', desc: 'Fit (Scale-Down)' },
-        { id: 'fill', label: 'Fill', className: 'mode-fill', desc: 'Fill (Paskan Layar)' }
+        { id: 'fit', label: 'Fit', className: 'mode-fit', desc: 'Fit (Scale-Down)' }
       ];
 
       const DEFAULT_ITEMS = [
@@ -673,9 +678,11 @@
       let activePlaylistId = DEFAULT_PLAYLIST_ID;
       let currentItems = [...DEFAULT_ITEMS];
       let currentPlayingItem = null;
+      let previewingItemId = null; // ID item yang sedang dalam mode preview 1x sentuh
       let addMode = 'url';
       let toastTimer = null;
-      let currentScreenModeIdx = 0;
+      let currentScreenModeIdx = 0; // Default: Fill
+      let controlsManuallyHidden = false;
 
       // ============================================================
       // REFERENSI DOM
@@ -954,7 +961,7 @@
       }
 
       // ============================================================
-      // INISIALISASI SHAKA PLAYER
+      // INISIALISASI SHAKA PLAYER (DENGAN LANGUAGE & CC DI TITIK TIGA)
       // ============================================================
       function initShakaPlayer() {
         try {
@@ -976,11 +983,11 @@
               'spacer',
               'mute',
               'volume',
-              'captions',
               'picture_in_picture',
               'fullscreen',
               'overflow_menu'
             ],
+            // Pengaturan Language & CC di dalam tombol titik tiga (overflow_menu)
             overflowMenuButtons: [
               'quality',
               'language',
@@ -1010,6 +1017,35 @@
           elVideo.addEventListener('pause', () => {
             if (currentPlayingItem) setStatus('Dijeda');
           });
+
+          // Sentuh player untuk Show / Hide panel kontrol
+          elVideoContainer.addEventListener('click', (e) => {
+            const target = e.target;
+            // Abaikan klik pada tombol kontrol, seekbar, atau menu overflow Shaka
+            if (
+              target.closest('.shaka-bottom-controls') ||
+              target.closest('.shaka-overflow-menu') ||
+              target.closest('.shaka-settings-menu') ||
+              target.closest('.shaka-play-button') ||
+              target.closest('button')
+            ) {
+              return;
+            }
+
+            const controls = elVideoContainer.querySelector('.shaka-controls-container');
+            if (!controls) return;
+
+            const isShown = controls.getAttribute('shown') === 'true' && !controlsManuallyHidden;
+            if (isShown) {
+              controlsManuallyHidden = true;
+              elVideoContainer.classList.add('force-hide-controls');
+              controls.setAttribute('shown', 'false');
+            } else {
+              controlsManuallyHidden = false;
+              elVideoContainer.classList.remove('force-hide-controls');
+              controls.setAttribute('shown', 'true');
+            }
+          });
         } catch (err) {
           showError('Gagal inisialisasi Shaka Player: ' + (err.message || err));
         }
@@ -1021,6 +1057,7 @@
       async function playItem(item) {
         if (!item || !item.url) return;
         hideError();
+        previewingItemId = null; // Hentikan preview saat mulai memutar di player utama
         currentPlayingItem = item;
 
         elNowPlayingTitle.textContent = item.title;
@@ -1137,6 +1174,7 @@
 
       function applyLoadedItems(pl, items) {
         currentItems = items;
+        previewingItemId = null;
         activePlaylistId = pl.id;
         elActivePlaylistLabel.textContent = pl.name;
         elSearchInput.value = '';
@@ -1171,7 +1209,7 @@
       }
 
       // ============================================================
-      // RENDER SELECTOR, FILTER & GRID 2 KOLOM
+      // RENDER SELECTOR, FILTER & GRID 2 KOLOM (DENGAN PREVIEW)
       // ============================================================
       function renderPlaylistSelector() {
         elPlaylistSelector.innerHTML = '';
@@ -1227,6 +1265,7 @@
 
         filtered.forEach((item) => {
           const isActive = currentPlayingItem && currentPlayingItem.id === item.id;
+          const isPreviewing = previewingItemId === item.id;
 
           const card = document.createElement('button');
           card.type = 'button';
@@ -1234,22 +1273,42 @@
             'group text-left rounded-xl overflow-hidden border transition flex flex-col w-full',
             isActive
               ? 'bg-zinc-900 border-zinc-400 ring-1 ring-zinc-500/40'
+              : isPreviewing
+              ? 'bg-zinc-900 border-blue-500/80 ring-1 ring-blue-500/40'
               : 'bg-surface border-borderDark hover:border-zinc-700 hover:bg-surfaceHover active:scale-[0.99]'
           ].join(' ');
 
           const thumbWrap = document.createElement('div');
           thumbWrap.className = 'relative w-full aspect-video bg-zinc-950 overflow-hidden';
 
-          const img = document.createElement('img');
-          img.src = item.logo || FALLBACK_THUMB;
-          img.alt = item.title;
-          img.loading = 'lazy';
-          img.className = 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-300';
-          img.onerror = function () {
-            this.onerror = null;
-            this.src = FALLBACK_THUMB;
-          };
-          thumbWrap.appendChild(img);
+          if (isPreviewing) {
+            // Tampilkan Live Video Preview (muted & autoplay)
+            const previewVid = document.createElement('video');
+            previewVid.src = item.url;
+            previewVid.poster = item.logo || FALLBACK_THUMB;
+            previewVid.muted = true;
+            previewVid.autoplay = true;
+            previewVid.playsInline = true;
+            previewVid.loop = true;
+            previewVid.className = 'w-full h-full object-cover';
+            thumbWrap.appendChild(previewVid);
+
+            const pvBadge = document.createElement('div');
+            pvBadge.className = 'absolute bottom-1.5 left-1.5 bg-blue-600/90 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded shadow';
+            pvBadge.textContent = 'Preview • Tap lagi untuk Putar';
+            thumbWrap.appendChild(pvBadge);
+          } else {
+            const img = document.createElement('img');
+            img.src = item.logo || FALLBACK_THUMB;
+            img.alt = item.title;
+            img.loading = 'lazy';
+            img.className = 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-300';
+            img.onerror = function () {
+              this.onerror = null;
+              this.src = FALLBACK_THUMB;
+            };
+            thumbWrap.appendChild(img);
+          }
 
           const badgeWrap = document.createElement('div');
           badgeWrap.className = 'absolute top-1.5 right-1.5 flex items-center gap-1';
@@ -1267,7 +1326,7 @@
           badgeWrap.appendChild(fmtBadge);
           thumbWrap.appendChild(badgeWrap);
 
-          if (isActive) {
+          if (isActive && !isPreviewing) {
             const eq = document.createElement('div');
             eq.className = 'absolute top-1.5 left-1.5 flex items-end gap-0.5 bg-black/80 border border-zinc-600/80 px-1.5 py-1 rounded';
             eq.innerHTML = `
@@ -1295,7 +1354,17 @@
           card.appendChild(thumbWrap);
           card.appendChild(info);
 
-          card.addEventListener('click', () => playItem(item));
+          // Logika 1x Sentuh = Preview, 2x Sentuh (Item yang sama) = Putar di Shaka
+          card.addEventListener('click', () => {
+            if (previewingItemId === item.id) {
+              playItem(item);
+            } else {
+              previewingItemId = item.id;
+              renderPlaylistGrid();
+              showToast(`Preview: ${item.title} (Tap lagi untuk putar)`);
+            }
+          });
+
           fragment.appendChild(card);
         });
 
@@ -1360,6 +1429,7 @@
       function switchToDefaultPlaylist() {
         activePlaylistId = DEFAULT_PLAYLIST_ID;
         currentItems = [...DEFAULT_ITEMS];
+        previewingItemId = null;
         elActivePlaylistLabel.textContent = 'Playlist Bawaan';
         elSearchInput.value = '';
         populateGroupFilter();
@@ -1449,10 +1519,7 @@
       document.getElementById('btnDoneManage').addEventListener('click', closeManageModal);
       document.getElementById('btnCloseError').addEventListener('click', hideError);
 
-      // Event Tombol Refresh Playlist
       document.getElementById('btnRefreshPlaylist').addEventListener('click', refreshActivePlaylist);
-
-      // Event Tombol Mode Layar
       document.getElementById('btnScreenMode').addEventListener('click', cycleScreenMode);
 
       elTabModeUrl.addEventListener('click', () => setAddMode('url'));
